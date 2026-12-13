@@ -36,6 +36,16 @@ docker exec newsfeed /newsfeed admin enroll   # a new link, e.g. after losing al
 
 Put it behind a TLS reverse proxy: passkeys need HTTPS (or `http://localhost`).
 
+## Dashboard widget
+
+`GET /api/widget` returns counts for a dashboard (e.g. Homepage's `customapi` widget). It returns no titles or links:
+
+```json
+{"unread":7,"total":20,"edition":"Sat 08:00","backlog":3,"sources_failing":0}
+```
+
+`unread` and `total` describe the latest edition, `backlog` is the unread count across older retained editions, and `sources_failing` counts enabled sources whose last fetch failed. Create the read-only token in **Admin → Security → Dashboard widget** and send it as `Authorization: Bearer <token>`. Only its hash is stored, and replacing or revoking it takes effect immediately.
+
 ## Develop
 
 ```sh

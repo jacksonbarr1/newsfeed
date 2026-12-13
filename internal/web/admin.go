@@ -312,10 +312,16 @@ type securityData struct {
 	Sessions    []auth.Session
 	CodesLeft   int
 	NewCodes    []string
+	Widget      auth.WidgetToken
+	// NewWidgetToken is shown once, right after it is generated.
+	NewWidgetToken string
 }
 
 func (s *Server) securityPage(w http.ResponseWriter, r *http.Request, newCodes []string, errMsg string) {
-	var d securityData
+	s.securityPageWith(w, r, securityData{NewCodes: newCodes}, errMsg)
+}
+
+func (s *Server) securityPageWith(w http.ResponseWriter, r *http.Request, d securityData, errMsg string) {
 	var err error
 	if d.Credentials, err = s.Auth.ListCredentials(); err != nil {
 		s.fail(w, r, err)
@@ -326,7 +332,7 @@ func (s *Server) securityPage(w http.ResponseWriter, r *http.Request, newCodes [
 		return
 	}
 	d.CodesLeft = s.Auth.RecoveryCodesLeft()
-	d.NewCodes = newCodes
+	d.Widget = s.Auth.WidgetTokenInfo()
 	s.render(w, r, "admin_security", 200, Page{Title: "admin · security", Nav: "admin", Err: errMsg, Data: d})
 }
 

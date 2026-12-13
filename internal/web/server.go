@@ -114,7 +114,7 @@ type Page struct {
 }
 
 var okMessages = map[string]string{
-	"saved": "Saved.", "deleted": "Deleted.", "imported": "Imported.", "revoked": "Session revoked.",
+	"saved": "Saved.", "deleted": "Deleted.", "imported": "Imported.", "revoked": "Session revoked.", "widget-revoked": "Widget token revoked.",
 	"recovered": "Signed in with a recovery code. Add a new passkey now and consider regenerating codes.",
 }
 
@@ -167,6 +167,9 @@ func (s *Server) Handler() http.Handler {
 		w.Write([]byte("ok\n"))
 	})
 
+	// Dashboard widget: its own read-only bearer token, no session.
+	mux.HandleFunc("GET /api/widget", s.apiWidget)
+
 	// Public: login and enrollment.
 	mux.HandleFunc("GET /login", s.loginPage)
 	mux.HandleFunc("POST /auth/login/begin", s.loginBegin)
@@ -204,6 +207,8 @@ func (s *Server) Handler() http.Handler {
 	priv.HandleFunc("POST /admin/security/sessions/{hash}/revoke", s.adminRevokeSession)
 	priv.HandleFunc("POST /admin/security/credentials/{id}/delete", s.adminDeleteCredential)
 	priv.HandleFunc("POST /admin/security/recovery", s.adminNewRecoveryCodes)
+	priv.HandleFunc("POST /admin/security/widget", s.adminNewWidgetToken)
+	priv.HandleFunc("POST /admin/security/widget/revoke", s.adminRevokeWidgetToken)
 	mux.Handle("/", s.requireAuth(priv))
 
 	return s.securityHeaders(s.checkOrigin(mux))

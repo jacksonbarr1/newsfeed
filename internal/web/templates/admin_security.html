@@ -23,6 +23,19 @@
 <p>{{.CodesLeft}} unused.</p>
 <form method="post" action="/admin/security/recovery"><button type="submit" data-confirm="Replace all recovery codes?">generate new codes</button></form>
 
+<h2>Dashboard widget</h2>
+<p>A read-only token for <code>GET /api/widget</code> (unread counts and source health; no titles or links). Send it as <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+{{if .NewWidgetToken}}<section class="box">
+  <h2>New widget token</h2>
+  <p>Any previous token no longer works. Copy this now; it will not be shown again.</p>
+  <pre>{{.NewWidgetToken}}</pre>
+</section>{{end}}
+{{if .Widget.Exists}}<p>Token created {{date .Widget.CreatedAt}}, last used {{nullago .Widget.LastUsedAt}}.</p>
+<form method="post" action="/admin/security/widget" class="inline"><button type="submit" data-confirm="Replace the widget token? The dashboard stops updating until you paste the new one.">replace token</button></form>
+<form method="post" action="/admin/security/widget/revoke" class="inline"><button type="submit" class="link" data-confirm="Revoke the widget token?">revoke</button></form>
+{{else}}<p>No token.</p>
+<form method="post" action="/admin/security/widget"><button type="submit">generate token</button></form>{{end}}
+
 <h2>Sessions</h2>
 <table class="grid">
 <thead><tr><th>device</th><th>via</th><th>last seen</th><th>expires</th><th></th></tr></thead>
