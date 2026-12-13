@@ -46,6 +46,17 @@ Put it behind a TLS reverse proxy: passkeys need HTTPS (or `http://localhost`).
 
 `unread` and `total` describe the latest edition, `backlog` is the unread count across older retained editions, and `sources_failing` counts enabled sources whose last fetch failed. Create the read-only token in **Admin → Security → Dashboard widget** and send it as `Authorization: Bearer <token>`. Only its hash is stored, and replacing or revoking it takes effect immediately.
 
+
+## Health check for monitors
+
+`GET /api/health` (same token as the widget) returns `200 ok`, or `503` with one line per problem:
+
+```
+edition Mon 16:00 was not built (45m overdue)
+source Lobsters: Get "https://lobste.rs/hottest.json": context deadline exceeded
+```
+
+It reports an edition as missing 15 minutes after its slot. If the slot is older than the late-build window (Admin → Settings) it is never built, and the check stays at 503 until the next slot's edition exists. A failing source clears on its next successful fetch. In Uptime Kuma, a plain HTTP(s) monitor with the `Authorization: Bearer <token>` header is enough: any non-2xx is down, and the alert includes the body if you turn on "Save HTTP Error Response".
 ## Develop
 
 ```sh

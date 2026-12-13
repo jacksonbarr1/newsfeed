@@ -169,6 +169,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Dashboard widget: its own read-only bearer token, no session.
 	mux.HandleFunc("GET /api/widget", s.apiWidget)
+	mux.HandleFunc("GET /api/health", s.apiHealth) // same token; 200 ok or 503 + reasons, for monitors
 
 	// Public: login and enrollment.
 	mux.HandleFunc("GET /login", s.loginPage)
