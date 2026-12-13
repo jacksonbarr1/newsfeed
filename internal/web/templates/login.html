@@ -1,0 +1,19 @@
+{{define "content"}}{{with .Data}}
+<section class="narrow">
+  <h1>Sign in</h1>
+  {{if .HasPasskeys}}
+  <p><button id="passkey-login" class="primary" type="button">Sign in with a passkey</button></p>
+  <p class="dim">On a computer without a passkey, your browser offers “use a phone”: scan the QR code with your phone.</p>
+  <p id="auth-status" class="err" hidden></p>
+  <details><summary>Use a recovery code</summary>
+    <form method="post" action="/login/recovery" class="stack">
+      <input name="code" autocomplete="one-time-code" placeholder="xxxx-xxxx-xxxx" required>
+      <button type="submit">Sign in</button>
+    </form>
+  </details>
+  {{else}}
+  <p>No passkey is registered yet. Open the enrollment link printed in the container log, or create one with:</p>
+  <pre>docker exec newsfeed /newsfeed admin enroll</pre>
+  {{end}}
+</section>
+{{end}}{{end}}

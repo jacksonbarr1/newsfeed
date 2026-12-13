@@ -1,0 +1,30 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#111111">
+<meta name="referrer" content="no-referrer">
+<title>{{.Title}}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css?v={{.Version}}">
+<script src="/static/app.js?v={{.Version}}" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">newsfeed</a>
+  {{if .Authed}}<nav>
+    <a href="/" {{if eq .Nav "edition"}}class="on"{{end}}>edition</a>
+    <a href="/editions" {{if eq .Nav "editions"}}class="on"{{end}}>editions</a>
+    <a href="/admin" {{if eq .Nav "admin"}}class="on"{{end}}>admin</a>
+  </nav>{{end}}
+</header>
+<main>
+{{if .Msg}}<p class="msg">{{.Msg}}</p>{{end}}
+{{if .Err}}<p class="err">{{.Err}}</p>{{end}}
+{{template "content" .}}
+</main>
+</body>
+</html>{{end}}

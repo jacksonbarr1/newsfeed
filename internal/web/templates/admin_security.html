@@ -1,0 +1,32 @@
+{{define "content"}}{{template "adminnav" .}}{{with .Data}}
+<h1>Security</h1>
+{{if .NewCodes}}<section class="box">
+  <h2>New recovery codes</h2>
+  <p>The old codes no longer work. Save these now; they will not be shown again.</p>
+  <pre>{{range .NewCodes}}{{.}}
+{{end}}</pre>
+</section>{{end}}
+<h2>Passkeys</h2>
+<table class="grid">
+<thead><tr><th>name</th><th>added</th><th>last used</th><th></th></tr></thead>
+<tbody>{{range .Credentials}}<tr><td>{{.Name}}</td><td>{{date .CreatedAt}}</td><td>{{nullago .LastUsedAt}}</td>
+<td><form method="post" action="/admin/security/credentials/{{.ID}}/delete" class="inline"><button type="submit" class="link" data-confirm="Remove passkey {{.Name}}?">remove</button></form></td></tr>{{end}}</tbody>
+</table>
+<form id="register-form" class="form">
+  <label>add a passkey on this device <input id="passkey-name" placeholder="device name" maxlength="60"></label>
+  <p><button class="primary" type="submit">add passkey</button></p>
+</form>
+<p id="auth-status" class="err" hidden></p>
+<div id="codes" hidden><pre id="code-list"></pre></div>
+
+<h2>Recovery codes</h2>
+<p>{{.CodesLeft}} unused.</p>
+<form method="post" action="/admin/security/recovery"><button type="submit" data-confirm="Replace all recovery codes?">generate new codes</button></form>
+
+<h2>Sessions</h2>
+<table class="grid">
+<thead><tr><th>device</th><th>via</th><th>last seen</th><th>expires</th><th></th></tr></thead>
+<tbody>{{range .Sessions}}<tr><td title="{{.UserAgent}}">{{short .UserAgent 60}}{{if .Current}} <strong>(this one)</strong>{{end}}</td><td>{{.Method}}</td><td>{{ago .LastSeenAt}}</td><td>{{date .ExpiresAt}}</td>
+<td>{{if not .Current}}<form method="post" action="/admin/security/sessions/{{.Hash}}/revoke" class="inline"><button type="submit" class="link">revoke</button></form>{{end}}</td></tr>{{end}}</tbody>
+</table>
+{{end}}{{end}}

@@ -1,0 +1,30 @@
+{{define "content"}}{{template "adminnav" .}}{{with .Data}}
+<h1>{{if .IsNew}}Add source{{else}}{{.Source.Name}}{{end}}</h1>
+<form method="post" action="/admin/sources/{{if .IsNew}}new{{else}}{{.Source.ID}}{{end}}" class="form">
+  <label>name <input name="name" value="{{.Source.Name}}" required></label>
+  <label>type <select name="kind">{{range .Kinds}}<option value="{{.Key}}"{{if eq .Key $.Data.Source.Kind}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>feed URL <input name="url" value="{{.Source.URL}}" placeholder="https://… (RSS/Atom only)"></label>
+  <label>section <select name="section_id"><option value="0">— none —</option>{{range .Sections}}<option value="{{.ID}}"{{if and $.Data.Source.SectionID.Valid (eq .ID $.Data.Source.SectionID.Int64)}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  <fieldset><legend>mode</legend>
+    <label class="radio"><input type="radio" name="mode" value="followed"{{if eq .Source.Mode "followed"}} checked{{end}}> followed: every post goes in (first), up to the per-edition max</label>
+    <label class="radio"><input type="radio" name="mode" value="ranked"{{if eq .Source.Mode "ranked"}} checked{{end}}> ranked: only the best posts compete for the remaining slots</label>
+  </fieldset>
+  <label>weight <input name="weight" type="number" step="0.1" min="0.1" max="10" value="{{num .Source.Weight}}"> <span class="dim">multiplies the rank score (ranked sources)</span></label>
+  <label>max per edition <input name="max_per_edition" type="number" min="0" value="{{.Source.MaxPerEdition}}"> <span class="dim">0 = no limit</span></label>
+  <label>min score <input name="min_score" type="number" step="1" min="0" value="{{num .Source.MinScore}}"> <span class="dim">HN points / Lobsters score; ignored for feeds</span></label>
+  <label>fetch every (min) <input name="fetch_interval_min" type="number" min="10" max="1440" value="{{.Source.FetchIntervalMin}}"></label>
+  <label>max age (h) <input name="max_age_hours" type="number" min="1" max="720" value="{{.Source.MaxAgeHours}}"> <span class="dim">older posts are never included</span></label>
+  <label>title must match <input name="title_include" value="{{.Source.TitleInclude}}" placeholder="text or /regex/"></label>
+  <label>title must not match <input name="title_exclude" value="{{.Source.TitleExclude}}" placeholder="e.g. nightly"></label>
+  <label class="check"><input type="checkbox" name="require_match" value="1"{{if .Source.RequireMatch}} checked{{end}}> only include posts that match a boost rule</label>
+  <label>options (JSON) <input name="options" value="{{.Source.Options}}"> <span class="dim">lobsters: {"tag":"go"}</span></label>
+  <label class="check"><input type="checkbox" name="enabled" value="1"{{if .Source.Enabled}} checked{{end}}> enabled</label>
+  <p><button class="primary" type="submit">save</button> <a href="/admin/sources">cancel</a></p>
+</form>
+{{if not .IsNew}}
+<p class="dim">Saving fetches the source again within a minute. Last error: {{if .Source.LastError}}<span class="err">{{.Source.LastError}}</span>{{else}}none{{end}}</p>
+<form method="post" action="/admin/sources/{{.Source.ID}}/delete" class="danger">
+  <button type="submit" data-confirm="Delete {{.Source.Name}} and all its items?">delete source</button>
+</form>
+{{end}}
+{{end}}{{end}}

@@ -1,0 +1,19 @@
+{{define "content"}}{{template "adminnav" .}}{{with .Data}}
+<h1>Rules</h1>
+<p class="dim">Boosts raise a post's rank when its title or summary matches; mutes drop it. Patterns are case-insensitive text, or /regex/.</p>
+<table class="grid">
+<thead><tr><th>kind</th><th>pattern</th><th>source</th><th class="num">weight</th><th></th></tr></thead>
+<tbody>
+{{range .Rules}}<tr><td>{{.Kind}}</td><td><code>{{.Pattern}}</code></td><td>{{if .SourceName}}{{.SourceName}}{{else}}<span class="dim">all</span>{{end}}</td><td class="num">{{if eq .Kind "boost"}}+{{num .Weight}}{{end}}</td>
+<td><form method="post" action="/admin/rules/{{.ID}}/delete" class="inline"><button type="submit" class="link">delete</button></form></td></tr>
+{{else}}<tr><td colspan="5" class="dim">No rules.</td></tr>{{end}}
+</tbody></table>
+<h2>Add a rule</h2>
+<form method="post" action="/admin/rules" class="form">
+  <label>kind <select name="kind"><option value="boost">boost</option><option value="mute">mute</option></select></label>
+  <label>pattern <input name="pattern" required placeholder="cost control or /change orders?/"></label>
+  <label>source <select name="source_id"><option value="0">all sources</option>{{range .Sources}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+  <label>weight <input name="weight" type="number" step="0.1" min="0.1" max="5" value="0.5"> <span class="dim">boosts only; added to the 0–1 base score</span></label>
+  <p><button class="primary" type="submit">add</button></p>
+</form>
+{{end}}{{end}}

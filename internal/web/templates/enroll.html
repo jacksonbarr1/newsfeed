@@ -1,0 +1,19 @@
+{{define "content"}}
+<section class="narrow" id="enroll">
+  {{if not .Err}}
+  <h1>Add a passkey</h1>
+  <p>Give this device a name, then create the passkey (Face ID, fingerprint, Windows Hello or a security key).</p>
+  <form id="register-form" class="stack">
+    <input id="passkey-name" placeholder="e.g. iPhone, desktop" maxlength="60">
+    <button class="primary" type="submit">Create passkey</button>
+  </form>
+  <p id="auth-status" class="err" hidden></p>
+  <div id="codes" hidden>
+    <h2>Recovery codes</h2>
+    <p>Save these in your password manager now. Each works once if you lose your passkeys. They will not be shown again.</p>
+    <pre id="code-list"></pre>
+    <p><a class="button primary" href="/">I saved them → go to newsfeed</a></p>
+  </div>
+  {{end}}
+</section>
+{{end}}

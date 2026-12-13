@@ -1,0 +1,19 @@
+{{define "content"}}{{template "adminnav" .}}{{with .Data}}
+<h1>Sources <a class="button" href="/admin/sources/new">+ add</a></h1>
+<div class="scroll"><table class="grid">
+<thead><tr><th>name</th><th>section</th><th>mode</th><th class="num">weight</th><th class="num">max</th><th class="num">pool</th><th>last ok</th><th>last new</th><th>status</th></tr></thead>
+<tbody>
+{{range .Sources}}<tr{{if not .Enabled}} class="read"{{end}}>
+  <td><a href="/admin/sources/{{.ID}}">{{.Name}}</a> <span class="dim">{{.Kind}}</span></td>
+  <td>{{.SectionName}}</td>
+  <td>{{.Mode}}{{if .RequireMatch}} <span class="dim">(match)</span>{{end}}</td>
+  <td class="num">{{num .Weight}}</td>
+  <td class="num">{{if .MaxPerEdition}}{{.MaxPerEdition}}{{else}}–{{end}}</td>
+  <td class="num">{{index $.Data.Waiting .ID}}</td>
+  <td>{{nullago .LastOKAt}}</td>
+  <td>{{nullago .LastNewAt}}</td>
+  <td>{{if not .Enabled}}<span class="dim">off</span>{{else if .LastError}}<span class="err" title="{{.LastError}}">error: {{short .LastError 60}}</span>{{else if .LastOKAt.Valid}}ok{{else}}<span class="dim">pending</span>{{end}}</td>
+</tr>{{else}}<tr><td colspan="9" class="dim">No sources. Add one, or import a config file under settings.</td></tr>{{end}}
+</tbody></table></div>
+<p class="dim">“pool” = collected items waiting for the next edition. “last new” = when the source last produced anything new; a source silent for weeks may have moved its feed.</p>
+{{end}}{{end}}

@@ -1,0 +1,17 @@
+{{define "content"}}{{with .Data}}
+<section class="edition" data-edition="{{.View.ID}}">
+  <h1>{{stamp .View.ScheduledAt}} <span class="dim">edition</span></h1>
+  <p class="status"><span id="unread">{{.View.Unread}}</span> unread of {{.View.Total}}{{if .View.Cut}} · {{.View.Cut}} cut{{end}}{{if not .IsLatest}} · <a href="/">latest edition →</a>{{end}}</p>
+  {{if .Unread}}<p class="missed">missed:{{range .Unread}} <a href="/e/{{.ID}}">{{stamp .ScheduledAt}} ({{.Unread}})</a>{{end}}</p>{{end}}
+  {{if eq .View.Total 0}}<p class="dim">Nothing new made it into this edition.</p>{{end}}
+  {{range .View.Groups}}
+    {{if .Name}}<h2>{{.Name}}</h2>{{end}}
+    <ol class="items">{{range .Items}}{{template "item" .}}{{end}}</ol>
+  {{end}}
+  <footer class="end">
+    <p>— end of edition{{if .HasNext}} · next: {{stamp .Next}}{{end}} —</p>
+    {{if .View.Unread}}<form method="post" action="/e/{{.View.ID}}/done"><input type="hidden" name="back" value="/e/{{.View.ID}}"><button type="submit">mark all read</button></form>{{end}}
+    <p class="keys dim">j/k move · o open · c comments · x dismiss</p>
+  </footer>
+</section>
+{{end}}{{end}}

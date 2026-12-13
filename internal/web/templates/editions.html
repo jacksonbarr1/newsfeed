@@ -1,0 +1,11 @@
+{{define "content"}}{{with .Data}}
+<h1>Editions <span class="dim">(kept {{.RetentionDays}} days)</span></h1>
+{{if .HasNext}}<p class="dim">next: {{stamp .Next}}</p>{{end}}
+<table class="list">
+{{range .List}}<tr{{if eq .Unread 0}} class="read"{{end}}>
+  <td><a href="/e/{{.ID}}">{{stamp .ScheduledAt}}</a></td>
+  <td class="num">{{if .Unread}}<strong>{{.Unread}} unread</strong>{{else}}done{{end}}</td>
+  <td class="num dim">{{.Total}} items</td>
+</tr>{{else}}<tr><td class="dim">No editions yet.</td></tr>{{end}}
+</table>
+{{end}}{{end}}

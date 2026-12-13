@@ -1,0 +1,7 @@
+{{define "content"}}{{with .Data}}
+<section class="edition">
+  <h1>No editions yet</h1>
+  <p>Sources are being collected in the background. {{if .HasNext}}The first edition arrives <strong>{{stamp .Next}}</strong>.{{end}}</p>
+  <p class="dim">Configure sources in <a href="/admin/sources">admin</a>.</p>
+</section>
+{{end}}{{end}}

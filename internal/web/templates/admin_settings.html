@@ -1,0 +1,28 @@
+{{define "content"}}{{template "adminnav" .}}{{with .Data}}
+<h1>Settings</h1>
+<form method="post" action="/admin/settings" class="form">
+  <label>edition times <textarea name="slots" rows="4">{{.S.Slots}}</textarea>
+    <span class="dim">one per line: <code>08:00</code> (daily) or <code>10:00 sat,sun</code></span></label>
+  {{if .Upcoming}}<p class="dim">upcoming:{{range .Upcoming}} {{stamp .}} ·{{end}}</p>{{end}}
+  <label>time zone <input name="timezone" value="{{.S.Timezone}}"></label>
+  <label>items per edition <input name="edition_cap" type="number" min="1" max="200" value="{{.S.EditionCap}}"></label>
+  <fieldset><legend>layout</legend>
+    <label class="radio"><input type="radio" name="layout" value="sections"{{if eq .S.Layout "sections"}} checked{{end}}> sections (newspaper)</label>
+    <label class="radio"><input type="radio" name="layout" value="list"{{if eq .S.Layout "list"}} checked{{end}}> one list in edition order</label>
+  </fieldset>
+  <label>sections, in order <textarea name="sections" rows="7">{{.Sections}}</textarea>
+    <span class="dim">one per line; assign sources to sections on each source</span></label>
+  <label>keep editions (days) <input name="retention_days" type="number" min="1" max="60" value="{{.S.RetentionDays}}"></label>
+  <label>keep stats (days) <input name="facts_days" type="number" min="1" max="3650" value="{{.S.FactsDays}}"></label>
+  <label>stay signed in (days) <input name="session_days" type="number" min="1" max="365" value="{{.S.SessionDays}}"></label>
+  <label>build a missed edition if at most (h) late <input name="late_build_hours" type="number" min="0" max="24" value="{{.S.LateBuildHours}}"></label>
+  <p><button class="primary" type="submit">save</button></p>
+</form>
+<h2>Export / import</h2>
+<p><a class="button" href="/admin/export">download config (JSON)</a> <span class="dim">sources, sections, rules, settings: no items, no passkeys</span></p>
+<form method="post" action="/admin/import" enctype="multipart/form-data" class="form">
+  <label>import file <input type="file" name="file" accept="application/json,.json"></label>
+  <p class="dim">Merges: sources are matched by name and updated, new ones added; identical rules are skipped.</p>
+  <p><button type="submit">import</button></p>
+</form>
+{{end}}{{end}}

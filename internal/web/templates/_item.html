@@ -1,0 +1,18 @@
+{{define "item"}}<li class="item{{if .Read}} read{{end}}" data-id="{{.ID}}">
+  {{if .ImageURL}}<img class="thumb" src="{{.ImageURL}}" alt="" loading="lazy" referrerpolicy="no-referrer">{{end}}
+  <div class="body">
+    <a class="title" href="/go/{{.ID}}" target="_blank" rel="noopener noreferrer">{{.Title}}</a>
+    <div class="meta">
+      <span class="src">{{.SourceName}}</span>{{if .Domain}} · {{.Domain}}{{end}} · {{ago .Published}}
+      {{- if .Score.Valid}} · {{num .Score.Float64}} pts{{end}}
+      {{- if .DiscussionURL}} · <a class="disc" href="/go/{{.ID}}?d=1" target="_blank" rel="noopener noreferrer">{{if .Comments.Valid}}{{.Comments.Int64}} comments{{else}}discussion{{end}}</a>{{end}}
+      {{- range .Extra}} · <a class="disc" href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a>{{end}}
+    </div>
+    {{if .Summary}}<p class="summary">{{.Summary}}</p>{{end}}
+    <details class="why"><summary>why</summary><span>{{.Reason}}</span></details>
+  </div>
+  <form class="act" method="post" action="/items/{{.ID}}/{{if .Dismissed}}restore{{else}}dismiss{{end}}">
+    <input type="hidden" name="back" value="">
+    <button type="submit" class="dismiss" title="{{if .Dismissed}}restore{{else}}dismiss (x){{end}}">{{if .Dismissed}}↺{{else}}×{{end}}</button>
+  </form>
+</li>{{end}}
