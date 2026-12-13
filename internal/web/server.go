@@ -222,7 +222,7 @@ func (s *Server) securityHeaders(h http.Handler) http.Handler {
 		hd.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' https: data:; script-src 'self'; "+
 			"style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		hd.Set("X-Content-Type-Options", "nosniff")
-		hd.Set("Referrer-Policy", "no-referrer")
+		hd.Set("Referrer-Policy", "same-origin") // nothing leaks to other sites; own forms keep a real Origin
 		hd.Set("X-Frame-Options", "DENY")
 		hd.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		if !strings.HasPrefix(r.URL.Path, "/static/") {
@@ -232,14 +232,27 @@ func (s *Server) securityHeaders(h http.Handler) http.Handler {
 	})
 }
 
+// sameOrigin reports whether a state-changing request comes from our own pages.
+// Origin is checked first; some browsers send "Origin: null" for form posts
+// (e.g. under strict referrer policies), so Sec-Fetch-Site, which pages on
+// other sites cannot forge, is accepted as the fallback.
+func (s *Server) sameOrigin(r *http.Request) bool {
+	switch o := r.Header.Get("Origin"); o {
+	case s.Auth.Origin:
+		return true
+	case "", "null":
+		return r.Header.Get("Sec-Fetch-Site") == "same-origin"
+	default:
+		return false
+	}
+}
+
 // checkOrigin rejects state-changing requests from other origins (CSRF).
 func (s *Server) checkOrigin(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			if r.Header.Get("Origin") != s.Auth.Origin {
-				http.Error(w, "cross-origin request refused", http.StatusForbidden)
-				return
-			}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !s.sameOrigin(r) {
+			http.Error(w, "cross-origin request refused", http.StatusForbidden)
+			return
 		}
 		h.ServeHTTP(w, r)
 	})
