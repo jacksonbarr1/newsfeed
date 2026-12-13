@@ -112,13 +112,13 @@ func (s *Server) open(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, u, http.StatusFound)
 }
 
-func (s *Server) setDismissed(w http.ResponseWriter, r *http.Request, v bool) {
+func (s *Server) setRead(w http.ResponseWriter, r *http.Request, v bool) {
 	id, ok := pathID(r)
 	if !ok {
 		http.NotFound(w, r)
 		return
 	}
-	if err := edition.SetDismissed(s.DB, id, v); err != nil {
+	if err := edition.SetRead(s.DB, id, v); err != nil {
 		s.fail(w, r, err)
 		return
 	}
@@ -129,8 +129,8 @@ func (s *Server) setDismissed(w http.ResponseWriter, r *http.Request, v bool) {
 	back(w, r, "/")
 }
 
-func (s *Server) dismiss(w http.ResponseWriter, r *http.Request) { s.setDismissed(w, r, true) }
-func (s *Server) restore(w http.ResponseWriter, r *http.Request) { s.setDismissed(w, r, false) }
+func (s *Server) markRead(w http.ResponseWriter, r *http.Request)   { s.setRead(w, r, true) }
+func (s *Server) markUnread(w http.ResponseWriter, r *http.Request) { s.setRead(w, r, false) }
 
 func (s *Server) markEditionRead(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)

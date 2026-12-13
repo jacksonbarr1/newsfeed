@@ -217,18 +217,23 @@ func Open(d *sql.DB, id int64, discussion bool) (string, error) {
 	return u, err
 }
 
-// SetDismissed dismisses or restores an item.
-func SetDismissed(d *sql.DB, id int64, dismissed bool) error {
-	var v any
-	flag := 0
-	if dismissed {
-		v = time.Now().Unix()
-		flag = 1
-	}
-	if _, err := d.Exec(`UPDATE items SET dismissed_at = ? WHERE id=?`, v, id); err != nil {
+// SetRead marks an item read or unread. An item is read once it is opened or dismissed.
+// Marking read without opening dismisses it (an opened item is left as is). Marking unread
+// clears both. The facts table keeps whether it was ever opened (history for stats and
+// ranking) but forgets the dismissal.
+func SetRead(d *sql.DB, id int64, read bool) error {
+	if read {
+		if _, err := d.Exec(`UPDATE items SET dismissed_at = ? WHERE id = ? AND opened_at IS NULL AND dismissed_at IS NULL`,
+			time.Now().Unix(), id); err != nil {
+			return err
+		}
+		_, err := d.Exec(`UPDATE facts SET dismissed = 1 WHERE item_id = ? AND opened = 0`, id)
 		return err
 	}
-	_, err := d.Exec(`UPDATE facts SET dismissed = ? WHERE item_id = ?`, flag, id)
+	if _, err := d.Exec(`UPDATE items SET opened_at = NULL, dismissed_at = NULL WHERE id = ?`, id); err != nil {
+		return err
+	}
+	_, err := d.Exec(`UPDATE facts SET dismissed = 0 WHERE item_id = ?`, id)
 	return err
 }
 

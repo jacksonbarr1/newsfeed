@@ -13,26 +13,31 @@
   // ---------- reading ----------
   const unreadEl = $("#unread");
   const bump = (d) => { if (unreadEl) unreadEl.textContent = Math.max(0, (+unreadEl.textContent || 0) + d); };
-  const markRead = (li) => { if (li && !li.classList.contains("read")) { li.classList.add("read"); bump(-1); } };
+  // The item menu (⋯) offers "Mark read" or "Mark unread"; keep it in step with the item's state.
+  const setRead = (li, read) => {
+    if (!li || li.classList.contains("read") === read) return;
+    li.classList.toggle("read", read); bump(read ? -1 : 1);
+    const f = $("form[data-toggle-read]", li);
+    if (f) { f.action = "/items/" + li.dataset.id + (read ? "/unread" : "/read"); $("button", f).textContent = read ? "Mark unread" : "Mark read"; }
+  };
+  const closeMenus = (except) => $$(".item details.menu[open]").forEach((d) => { if (d !== except) d.open = false; });
 
   $$(".item a.title, .item a.disc").forEach((a) =>
-    a.addEventListener("click", () => markRead(a.closest(".item"))));
+    a.addEventListener("click", () => setRead(a.closest(".item"), true)));
 
-  async function toggleDismiss(form) {
-    const li = form.closest(".item");
-    const restoring = form.action.endsWith("/restore");
-    const r = await fetch(form.action, { method: "POST", headers: { "X-Requested-With": "fetch" } });
-    if (!r.ok) { form.submit(); return; }
-    const btn = $("button", form);
-    if (restoring) {
-      li.classList.remove("read"); bump(1);
-      form.action = form.action.replace(/\/restore$/, "/dismiss"); btn.textContent = "×"; btn.title = "dismiss (x)";
-    } else {
-      markRead(li);
-      form.action = form.action.replace(/\/dismiss$/, "/restore"); btn.textContent = "↺"; btn.title = "restore";
-    }
+  async function toggleRead(li) {
+    const form = li && $("form[data-toggle-read]", li);
+    if (!form) return;
+    const read = !form.action.endsWith("/unread");
+    const r = await fetch(form.action, { method: "POST", headers: { "X-Requested-With": "fetch" } }).catch(() => null);
+    if (!r || !r.ok) { form.submit(); return; }
+    setRead(li, read);
+    closeMenus();
   }
-  $$(".item form.act").forEach((f) => f.addEventListener("submit", (e) => { e.preventDefault(); toggleDismiss(f); }));
+  $$(".item form[data-toggle-read]").forEach((f) =>
+    f.addEventListener("submit", (e) => { e.preventDefault(); toggleRead(f.closest(".item")); }));
+  $$(".item details.menu").forEach((d) => d.addEventListener("toggle", () => { if (d.open) closeMenus(d); }));
+  document.addEventListener("click", (e) => { if (!e.target.closest("details.menu")) closeMenus(); });
 
   const items = $$(".item");
   let sel = -1;
@@ -43,6 +48,7 @@
     items[sel].scrollIntoView({ block: "nearest" });
   };
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closeMenus(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     const cur = items[sel];
     switch (e.key) {
@@ -50,7 +56,8 @@
       case "k": select(sel - 1); break;
       case "o": case "Enter": if (cur) $("a.title", cur).click(); break;
       case "c": if (cur && $("a.disc", cur)) $("a.disc", cur).click(); break;
-      case "x": if (cur) { toggleDismiss($("form.act", cur)); select(sel + 1); } break;
+      case "x": if (cur) { toggleRead(cur); select(sel + 1); } break;
+      case "m": if (cur) { const d = $("details.menu", cur); d.open = !d.open; if (d.open) $(".pop button", d).focus(); } break;
       default: return;
     }
     e.preventDefault();

@@ -185,8 +185,8 @@ func (s *Server) Handler() http.Handler {
 	priv.HandleFunc("GET /e/{id}", s.editionPage)
 	priv.HandleFunc("GET /editions", s.editionsPage)
 	priv.HandleFunc("GET /go/{id}", s.open)
-	priv.HandleFunc("POST /items/{id}/dismiss", s.dismiss)
-	priv.HandleFunc("POST /items/{id}/restore", s.restore)
+	priv.HandleFunc("POST /items/{id}/read", s.markRead)
+	priv.HandleFunc("POST /items/{id}/unread", s.markUnread)
 	priv.HandleFunc("POST /e/{id}/done", s.markEditionRead)
 	priv.HandleFunc("POST /logout", s.logout)
 	priv.HandleFunc("GET /admin", func(w http.ResponseWriter, r *http.Request) {

@@ -11,7 +11,7 @@
   <footer class="end">
     <p>— end of edition{{if .HasNext}} · next: {{stamp .Next}}{{end}} —</p>
     {{if .View.Unread}}<form method="post" action="/e/{{.View.ID}}/done"><input type="hidden" name="back" value="/e/{{.View.ID}}"><button type="submit">mark all read</button></form>{{end}}
-    <p class="keys dim">j/k move · o open · c comments · x dismiss</p>
+    <p class="keys dim">j/k move · o open · c comments · x read/unread · m menu</p>
   </footer>
 </section>
 {{end}}{{end}}

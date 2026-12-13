@@ -11,8 +11,13 @@
     {{if .Summary}}<p class="summary">{{.Summary}}</p>{{end}}
     <details class="why"><summary>why</summary><span>{{.Reason}}</span></details>
   </div>
-  <form class="act" method="post" action="/items/{{.ID}}/{{if .Dismissed}}restore{{else}}dismiss{{end}}">
-    <input type="hidden" name="back" value="">
-    <button type="submit" class="dismiss" title="{{if .Dismissed}}restore{{else}}dismiss (x){{end}}">{{if .Dismissed}}↺{{else}}×{{end}}</button>
-  </form>
+  <details class="menu">
+    <summary title="actions (m)" aria-label="item actions">⋯</summary>
+    <div class="pop">{{/* one form per action; future options (e.g. "not interested") go here */}}
+      <form method="post" action="/items/{{.ID}}/{{if .Read}}unread{{else}}read{{end}}" data-toggle-read>
+        <input type="hidden" name="back" value="">
+        <button type="submit">{{if .Read}}Mark unread{{else}}Mark read{{end}}</button>
+      </form>
+    </div>
+  </details>
 </li>{{end}}
