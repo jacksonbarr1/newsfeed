@@ -7,7 +7,6 @@ import (
 	"html"
 	"net/http"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -293,65 +292,74 @@ func (lobstersAdapter) Fetch(ctx context.Context, c *http.Client, s Source) ([]I
 
 type apodAdapter struct{}
 
-func (apodAdapter) Label() string  { return "NASA APOD (API; NASA_API_KEY)" }
+func (apodAdapter) Label() string  { return "NASA APOD (science.nasa.gov)" }
 func (apodAdapter) NeedsURL() bool { return false }
 func (apodAdapter) Scored() bool   { return false }
 
+// APOD moved to NASA's WordPress site; the api.nasa.gov endpoint was archived 2026-12-01.
+const apodFeedURL = "https://science.nasa.gov/wp-json/wp/v2/apod-basic?per_page=3"
+
 func (apodAdapter) Fetch(ctx context.Context, c *http.Client, s Source) ([]Item, error) {
-	items, apiErr := apodAPI(ctx, c)
-	if apiErr == nil {
+	items, feedErr := apodFeed(ctx, c)
+	if feedErr == nil {
 		return items, nil
 	}
-	// api.nasa.gov is often slow or down; fall back to today's page.
+	// Fall back to reading today's entry from the APOD page.
 	items, pageErr := apodPage(ctx, c)
 	if pageErr != nil {
-		return nil, fmt.Errorf("API: %v; page: %v", apiErr, pageErr)
+		return nil, fmt.Errorf("feed: %v; page: %v", feedErr, pageErr)
 	}
 	return items, nil
 }
 
 func apodLink(t time.Time) string { return "https://science.nasa.gov/apod/?date=" + t.Format("060102") }
 
-func apodAPI(ctx context.Context, c *http.Client) ([]Item, error) {
-	key := os.Getenv("NASA_API_KEY")
-	if key == "" {
-		key = "DEMO_KEY"
+// apodThumb turns a full-size asset URL into NASA's resized ~200px variant.
+func apodThumb(hd string) string {
+	low := strings.ToLower(hd)
+	if !strings.Contains(hd, "/content/dam/") ||
+		!(strings.HasSuffix(low, ".jpg") || strings.HasSuffix(low, ".jpeg") || strings.HasSuffix(low, ".png") ||
+			strings.HasSuffix(low, ".gif") || strings.HasSuffix(low, ".webp")) {
+		return ""
 	}
-	// The last three days, so a missed day still arrives.
-	start := time.Now().UTC().AddDate(0, 0, -2).Format("2006-01-02")
-	u := "https://api.nasa.gov/planetary/apod?thumbs=true&start_date=" + start + "&api_key=" + url.QueryEscape(key)
-	actx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	body, err := safehttp.Get(actx, c, u, feedLimit, "application/json")
+	return strings.Replace(hd, "/content/dam/", "/dynamicimage/assets/", 1) + "?w=200&h=200&fit=clip"
+}
+
+func apodFeed(ctx context.Context, c *http.Client) ([]Item, error) {
+	body, err := safehttp.Get(ctx, c, apodFeedURL, feedLimit, "application/json")
 	if err != nil {
-		return nil, fmt.Errorf("%s", strings.ReplaceAll(err.Error(), key, "***"))
+		return nil, err
 	}
 	var days []struct {
-		Date         string `json:"date"`
-		Title        string `json:"title"`
-		Explanation  string `json:"explanation"`
-		URL          string `json:"url"`
-		MediaType    string `json:"media_type"`
-		ThumbnailURL string `json:"thumbnail_url"`
-		Copyright    string `json:"copyright"`
+		Date        string `json:"date"`
+		Title       string `json:"title"`
+		Permalink   string `json:"permalink"`
+		MediaType   string `json:"media_type"`
+		Explanation string `json:"explanation"`
+		Credit      string `json:"credit"`
+		HDURL       string `json:"hdurl"`
 	}
 	if err := json.Unmarshal(body, &days); err != nil {
-		return nil, fmt.Errorf("parse APOD response: %w", err)
+		return nil, fmt.Errorf("parse APOD feed: %w", err)
+	}
+	if len(days) == 0 {
+		return nil, fmt.Errorf("APOD feed returned no entries")
 	}
 	var out []Item
 	for _, d := range days {
 		t, err := time.Parse("2006-01-02", d.Date)
-		if err != nil {
+		if err != nil || strings.TrimSpace(d.Title) == "" {
 			continue
 		}
-		img := d.URL
-		if d.MediaType != "image" {
-			img = d.ThumbnailURL
+		link := d.Permalink
+		if link == "" {
+			link = apodLink(t)
 		}
+		summary := strings.TrimSpace(strings.TrimPrefix(PlainText(d.Explanation, summaryRunes+20), "Explanation:"))
 		out = append(out, Item{
-			ExternalID: d.Date, Title: d.Title, URL: apodLink(t),
-			Summary:  PlainText(d.Explanation, summaryRunes),
-			ImageURL: img, Author: strings.TrimSpace(d.Copyright),
+			ExternalID: d.Date, Title: PlainText(d.Title, 300), URL: link,
+			Summary:  PlainText(summary, summaryRunes),
+			ImageURL: apodThumb(d.HDURL), Author: PlainText(d.Credit, 120),
 			Published: t.Add(5 * time.Hour), // APOD days are US Eastern
 		})
 	}

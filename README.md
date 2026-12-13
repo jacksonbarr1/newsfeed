@@ -4,7 +4,7 @@ A self-hosted, single-user feed reader that publishes **editions** instead of an
 
 Sources are collected quietly in the background. At scheduled times (default 08:00 and 16:00) the app freezes a capped edition from what it collected; nothing changes until the next one. Each edition has an end, unread counts, and is kept for a week so a missed one can still be read.
 
-- **Sources:** RSS/Atom/JSON Feed (blogs, Substack, YouTube channels, GitHub releases…), Hacker News (points threshold), Lobsters (score), NASA APOD. Each kind is one adapter in `internal/sources`.
+- **Sources:** RSS/Atom/JSON Feed (blogs, Substack, YouTube channels, GitHub releases…), Hacker News (points threshold), Lobsters (score), NASA APOD (science.nasa.gov feed, no key). Each kind is one adapter in `internal/sources`.
 - **Followed vs ranked:** followed sources go in whole (up to a per-source max); ranked sources compete for the remaining slots by score percentile within the source × weight + keyword boosts.
 - **Rules:** per-source title include/exclude, global or per-source boost/mute patterns (text or `/regex/`).
 - **Dedup:** normalized URLs; a story from several sources shows once with each discussion link.
@@ -22,7 +22,6 @@ Single static Go binary, SQLite (pure Go, no CGO), server-rendered HTML with a l
 | `NEWSFEED_ADDR` | `:8080` | Listen address |
 | `NEWSFEED_DATA` | `/data` | Directory for `newsfeed.db` |
 | `NEWSFEED_SEED` | — | JSON config file imported on first start (only while there are no sources) |
-| `NASA_API_KEY` | `DEMO_KEY` | For the APOD source (falls back to the APOD web page) |
 
 Everything else is configured in the admin UI and stored in the database.
 
