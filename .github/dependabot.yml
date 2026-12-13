@@ -1,11 +1,18 @@
 version: 2
+# Grouped: at most one PR per ecosystem per run instead of one per dependency.
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule: { interval: weekly }
+    groups:
+      go-deps: { patterns: ["*"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
+    groups:
+      base-images: { patterns: ["*"] }
