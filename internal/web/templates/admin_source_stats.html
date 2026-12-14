@@ -1,0 +1,31 @@
+{{define "content"}}{{template "adminnav" .}}{{with .Data}}
+<h1>{{.Source.Name}} <span class="dim">stats</span> <a class="button" href="/admin/sources/{{.Source.ID}}">edit source</a></h1>
+<p class="dim">{{.Source.Mode}} · max {{if .Source.MaxPerEdition}}{{.Source.MaxPerEdition}}{{else}}none{{end}} per edition · fetched every {{.Source.FetchIntervalMin}} min · last ok {{nullago .Source.LastOKAt}} · last new {{nullago .Source.LastNewAt}}{{if .Source.LastError}} · <span class="err">error: {{short .Source.LastError 80}}</span>{{end}}</p>
+
+<div class="scroll"><table class="grid">
+<thead><tr><th></th>{{range $.Data.Labels}}<th class="num">{{.}}</th>{{end}}</tr></thead>
+<tbody>
+<tr><td title="items first seen, last 7 days, incl. duplicates and items that never reach an edition">fetched/day <span class="dim">(7 d)</span></td>{{range .Windows}}<td class="num">{{dec1 .FetchedPerDay}}</td>{{end}}</tr>
+<tr><td title="of those, duplicates of another source's item">duplicates <span class="dim">(7 d)</span></td>{{range .Windows}}<td class="num">{{.Dupes7}}</td>{{end}}</tr>
+<tr><td>offered/day <span class="dim">(shown + cut)</span></td>{{range .Windows}}<td class="num">{{dec1 .OfferedPerDay}}</td>{{end}}</tr>
+<tr><td>shown/day</td>{{range .Windows}}<td class="num">{{dec1 .ShownPerDay}}</td>{{end}}</tr>
+<tr><td>offered per edition</td>{{range .Windows}}<td class="num">{{dec1 .OfferedPerEdition}}</td>{{end}}</tr>
+<tr><td>shown per edition</td>{{range .Windows}}<td class="num">{{dec1 .ShownPerEdition}}</td>{{end}}</tr>
+<tr><td>cut</td>{{range .Windows}}<td class="num">{{pct .CutPct}} <span class="dim">({{.Cut}})</span></td>{{end}}</tr>
+<tr><td>opened</td>{{range .Windows}}<td class="num">{{pct .OpenPct}} <span class="dim">({{.Opened}})</span></td>{{end}}</tr>
+<tr><td>marked read without opening</td>{{range .Windows}}<td class="num">{{pct .DismissPct}} <span class="dim">({{.Dismissed}})</span></td>{{end}}</tr>
+<tr><td>untouched</td>{{range .Windows}}<td class="num">{{pct .IgnorePct}} <span class="dim">({{.Ignored}})</span></td>{{end}}</tr>
+<tr><td class="dim">editions · days covered</td>{{range .Windows}}<td class="num dim">{{.Editions}} · {{dec1 .Days}}</td>{{end}}</tr>
+</tbody></table></div>
+
+<h2>Why items were cut or added <span class="dim">(retained editions, last {{.Retention}} days)</span></h2>
+<p>source max reached: <strong>{{.Reasons.SourceMax}}</strong> · edition full: <strong>{{.Reasons.EditionCap}}</strong> · filled past source max: <strong>{{.Reasons.Filled}}</strong></p>
+<p class="dim">Many “source max reached” with a high open rate: raise this source's max. Mostly untouched or marked read: lower its max or weight, or add a min score or exclude words.</p>
+
+<h2>Last 14 days</h2>
+<div class="scroll"><table class="grid">
+<thead><tr><th>day</th><th class="num">offered</th><th class="num">shown</th><th class="num">cut</th><th class="num">opened</th><th class="num">marked read</th></tr></thead>
+<tbody>
+{{range .DaysTable}}<tr{{if eq .Offered 0}} class="read"{{end}}><td>{{.Day}}</td><td class="num">{{.Offered}}</td><td class="num">{{.Shown}}</td><td class="num">{{.Cut}}</td><td class="num">{{.Opened}}</td><td class="num">{{.Dismissed}}</td></tr>{{end}}
+</tbody></table></div>
+{{end}}{{end}}

@@ -1,5 +1,5 @@
 {{define "content"}}{{template "adminnav" .}}{{with .Data}}
-<h1>{{if .IsNew}}Add source{{else}}{{.Source.Name}}{{end}}</h1>
+<h1>{{if .IsNew}}Add source{{else}}{{.Source.Name}} <a class="button" href="/admin/sources/{{.Source.ID}}/stats">stats</a>{{end}}</h1>
 <form method="post" action="/admin/sources/{{if .IsNew}}new{{else}}{{.Source.ID}}{{end}}" class="form">
   <label>name <input name="name" value="{{.Source.Name}}" required></label>
   <label>type <select name="kind">{{range .Kinds}}<option value="{{.Key}}"{{if eq .Key $.Data.Source.Kind}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>

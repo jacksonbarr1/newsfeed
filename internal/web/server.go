@@ -86,6 +86,8 @@ var funcs = template.FuncMap{
 		}
 	},
 	"stamp": func(t time.Time) string { return t.Format("Mon 2 Jan 15:04") },
+	"pct":   pctText,
+	"dec1":  dec1,
 	"clock": func(t time.Time) string { return t.Format("Mon 15:04") },
 	"date":  func(unix int64) string { return time.Unix(unix, 0).Format("2006-01-02 15:04") },
 	"num": func(f float64) string {
@@ -195,6 +197,8 @@ func (s *Server) Handler() http.Handler {
 	})
 	priv.HandleFunc("GET /admin/sources", s.adminSources)
 	priv.HandleFunc("GET /admin/sources/{id}", s.adminSourceForm)
+	priv.HandleFunc("GET /admin/sources/{id}/stats", s.adminSourceStats)
+	priv.HandleFunc("GET /admin/stats", s.adminStats)
 	priv.HandleFunc("POST /admin/sources/{id}", s.adminSourceSave)
 	priv.HandleFunc("POST /admin/sources/{id}/delete", s.adminSourceDelete)
 	priv.HandleFunc("GET /admin/rules", s.adminRules)

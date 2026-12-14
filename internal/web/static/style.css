@@ -97,3 +97,4 @@ form.inline { display: inline; }
 .narrow { max-width: 34rem; }
 .box { border: 1px solid var(--accent); padding: 0 1rem 1rem; }
 .danger button { color: var(--err); border-color: var(--err); margin-top: 2rem; }
+tr.total td { border-top: 1px solid var(--fg); }

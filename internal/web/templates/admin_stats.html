@@ -1,0 +1,42 @@
+{{define "content"}}{{template "adminnav" .}}{{with .Data}}
+<h1>Stats</h1>
+<p>window:{{range .Windows}} {{if eq . $.Data.Days}}<strong>{{.}} days</strong>{{else}}<a href="?days={{.}}{{if $.Data.Sort}}&amp;sort={{$.Data.Sort}}{{end}}">{{.}} days</a>{{end}}{{end}}
+  <span class="dim">· {{.Total.Editions}} editions over {{dec1 .Total.Days}} days</span></p>
+<div class="scroll"><table class="grid">
+<thead><tr>
+  <th><a href="?days={{.Days}}">source</a></th>
+  <th class="num"><a href="?days={{.Days}}&amp;sort=fetched" title="items first seen per day, last 7 days, incl. duplicates and items that never reach an edition">fetched/day</a></th>
+  <th class="num"><a href="?days={{.Days}}&amp;sort=offered" title="items that reached an edition (shown + cut) per day">offered/day</a></th>
+  <th class="num"><a href="?days={{.Days}}&amp;sort=shown">shown/day</a></th>
+  <th class="num" title="shown per edition / source max">shown/ed</th>
+  <th class="num"><a href="?days={{.Days}}&amp;sort=cut" title="share of offered items that were cut">cut</a></th>
+  <th class="num"><a href="?days={{.Days}}&amp;sort=open" title="share of shown items you opened">opened</a></th>
+  <th class="num" title="share of shown items marked read without opening">marked read</th>
+  <th class="num" title="share of shown items never opened or marked (includes the unread current edition)">untouched</th>
+</tr></thead>
+<tbody>
+{{range .List}}<tr{{if not .Source.Enabled}} class="read"{{end}}>
+  <td><a href="/admin/sources/{{.Source.ID}}/stats">{{.Source.Name}}</a></td>
+  <td class="num">{{dec1 .FetchedPerDay}}</td>
+  <td class="num">{{dec1 .OfferedPerDay}}</td>
+  <td class="num">{{dec1 .ShownPerDay}}</td>
+  <td class="num">{{dec1 .ShownPerEdition}}<span class="dim"> / {{if .Source.MaxPerEdition}}{{.Source.MaxPerEdition}}{{else}}–{{end}}</span></td>
+  <td class="num">{{pct .CutPct}}</td>
+  <td class="num">{{pct .OpenPct}}</td>
+  <td class="num">{{pct .DismissPct}}</td>
+  <td class="num">{{pct .IgnorePct}}</td>
+</tr>{{else}}<tr><td colspan="9" class="dim">No sources yet.</td></tr>{{end}}
+{{with .Total}}<tr class="total">
+  <td><strong>all</strong></td>
+  <td class="num">{{dec1 .FetchedPerDay}}</td>
+  <td class="num">{{dec1 .OfferedPerDay}}</td>
+  <td class="num">{{dec1 .ShownPerDay}}</td>
+  <td class="num">{{dec1 .ShownPerEdition}}</td>
+  <td class="num">{{pct .CutPct}}</td>
+  <td class="num">{{pct .OpenPct}}</td>
+  <td class="num">{{pct .DismissPct}}</td>
+  <td class="num">{{pct .IgnorePct}}</td>
+</tr>{{end}}
+</tbody></table></div>
+<p class="dim">“fetched” covers the last 7 days only (items are purged after about a week); everything else uses the window. A short history (a new install, or a new source) is averaged over the days it really covers. Hover a column for its meaning; click to sort.</p>
+{{end}}{{end}}
