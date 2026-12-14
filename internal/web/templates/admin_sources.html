@@ -12,7 +12,8 @@
   <td class="num">{{index $.Data.Waiting .ID}}</td>
   <td>{{nullago .LastOKAt}}</td>
   <td>{{nullago .LastNewAt}}</td>
-  <td>{{if not .Enabled}}<span class="dim">off</span>{{else if .LastError}}<span class="err" title="{{.LastError}}">error: {{short .LastError 60}}</span>{{else if .LastOKAt.Valid}}ok{{else}}<span class="dim">pending</span>{{end}}</td>
+  <td>{{if not .Enabled}}<span class="dim">off</span>{{else if .LastError}}<span class="err">{{fetcherr .LastError}}</span>
+    <form method="post" action="/admin/sources/{{.ID}}/retry" class="inline"><button type="submit" class="small">retry</button></form>{{else if .LastOKAt.Valid}}ok{{else}}<span class="dim">pending</span>{{end}}</td>
   <td><a href="/admin/sources/{{.ID}}/stats">stats</a></td>
 </tr>{{else}}<tr><td colspan="10" class="dim">No sources. Add one, or import a config file under settings.</td></tr>{{end}}
 </tbody></table></div>

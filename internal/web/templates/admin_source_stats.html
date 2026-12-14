@@ -1,6 +1,6 @@
 {{define "content"}}{{template "adminnav" .}}{{with .Data}}
 <h1>{{.Source.Name}} <span class="dim">stats</span> <a class="button" href="/admin/sources/{{.Source.ID}}">edit source</a></h1>
-<p class="dim">{{.Source.Mode}} · max {{if .Source.MaxPerEdition}}{{.Source.MaxPerEdition}}{{else}}none{{end}} per edition · fetched every {{.Source.FetchIntervalMin}} min · last ok {{nullago .Source.LastOKAt}} · last new {{nullago .Source.LastNewAt}}{{if .Source.LastError}} · <span class="err">error: {{short .Source.LastError 80}}</span>{{end}}</p>
+<p class="dim">{{.Source.Mode}} · max {{if .Source.MaxPerEdition}}{{.Source.MaxPerEdition}}{{else}}none{{end}} per edition · fetched every {{.Source.FetchIntervalMin}} min · last ok {{nullago .Source.LastOKAt}} · last new {{nullago .Source.LastNewAt}}{{if .Source.LastError}} · <span class="err">{{fetcherr .Source.LastError}}</span>{{end}}</p>
 
 <div class="scroll"><table class="grid">
 <thead><tr><th></th>{{range $.Data.Labels}}<th class="num">{{.}}</th>{{end}}</tr></thead>

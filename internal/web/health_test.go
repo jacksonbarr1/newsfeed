@@ -80,16 +80,16 @@ func TestAPIHealth(t *testing.T) {
 
 	exec(`INSERT INTO sources(id, name, kind, created_at, last_error) VALUES (1, 'Lobsters', 'rss', 0, 'timeout'), (2, 'b', 'rss', 0, '')`)
 	exec(`INSERT INTO sources(id, name, kind, created_at, last_error, enabled) VALUES (3, 'off', 'rss', 0, 'boom', 0)`)
-	check(slot.Add(40*time.Minute), "source Lobsters: timeout")
+	check(slot.Add(40*time.Minute), "source Lobsters: The site took too long to respond.")
 
 	check(slot.Add(17*time.Hour+5*time.Minute), // next day 01:05: 16:00 slot missing
-		"edition Mon 16:00 was not built (9h05m overdue)", "source Lobsters: timeout")
+		"edition Mon 16:00 was not built (9h05m overdue)", "source Lobsters: The site took too long to respond.")
 
 	// Over HTTP (real clock): give the current slot an edition, then 503 with the reason / 200 ok.
 	if at, ok := settings.MostRecent(slots, time.Now(), loc); ok {
 		exec(`INSERT OR IGNORE INTO editions(slot_key, scheduled_at, built_at) VALUES (?, ?, ?)`, settings.SlotKey(at), at.Unix(), at.Unix())
 	}
-	if w := get(tok); w.Code != 503 || w.Body.String() != "source Lobsters: timeout\n" {
+	if w := get(tok); w.Code != 503 || w.Body.String() != "source Lobsters: The site took too long to respond.\n" {
 		t.Fatalf("failing: %d %q", w.Code, w.Body)
 	}
 	exec(`UPDATE sources SET last_error = ''`)

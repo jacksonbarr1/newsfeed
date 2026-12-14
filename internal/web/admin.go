@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -161,6 +162,42 @@ func (s *Server) adminSourceDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/admin/sources?ok=deleted", http.StatusSeeOther)
+}
+
+// adminSourceRetry fetches a source right away (the Retry button next to an error)
+// and reports whether it works again. The fetch is capped at 20 s so the request
+// finishes well inside the server's write timeout; a slower site keeps its error
+// and the collector tries again at the next interval.
+func (s *Server) adminSourceRetry(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	src, err := sources.Get(s.DB, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.NotFound(w, r)
+		return
+	} else if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if s.Fetch == nil {
+		if _, err := s.DB.Exec(`UPDATE sources SET next_fetch_at = 0 WHERE id = ?`, id); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		http.Redirect(w, r, "/admin/sources?ok=retry-queued", http.StatusSeeOther)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	s.Fetch(ctx, src)
+	cancel()
+	res := "retry-ok"
+	if after, err := sources.Get(s.DB, id); err != nil || after.LastError != "" {
+		res = "retry-failed"
+	}
+	http.Redirect(w, r, "/admin/sources?ok="+res, http.StatusSeeOther)
 }
 
 // ---------- rules ----------

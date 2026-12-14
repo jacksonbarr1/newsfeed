@@ -68,10 +68,7 @@ func (s *Server) healthProblems(now time.Time) ([]string, error) {
 		if err := rows.Scan(&name, &msg); err != nil {
 			return nil, err
 		}
-		if r := []rune(msg); len(r) > 120 {
-			msg = string(r[:120]) + "…"
-		}
-		out = append(out, fmt.Sprintf("source %s: %s", name, msg))
+		out = append(out, fmt.Sprintf("source %s: %s", name, friendlyError(msg)))
 	}
 	return out, rows.Err()
 }

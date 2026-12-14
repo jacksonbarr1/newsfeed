@@ -2,6 +2,7 @@
 package web
 
 import (
+	"context"
 	"database/sql"
 	"embed"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/jacksonbarr1/newsfeed/internal/auth"
 	"github.com/jacksonbarr1/newsfeed/internal/settings"
+	"github.com/jacksonbarr1/newsfeed/internal/sources"
 )
 
 //go:embed templates/*.html
@@ -30,7 +32,10 @@ type Server struct {
 	Auth    *auth.Service
 	Log     *slog.Logger
 	Version string
-	pages   map[string]*template.Template
+	// Fetch fetches one source now (the collector's FetchOne). Nil in tests that
+	// don't set it: a retry then only schedules the fetch for the next minute.
+	Fetch func(context.Context, sources.Source)
+	pages map[string]*template.Template
 }
 
 // New parses templates and returns a server.
@@ -97,6 +102,7 @@ var funcs = template.FuncMap{
 		}
 		return strconv.FormatFloat(f, 'f', -1, 64)
 	},
+	"fetcherr": friendlyError,
 	"short": func(s string, n int) string {
 		if len(s) <= n {
 			return s
@@ -118,7 +124,9 @@ type Page struct {
 
 var okMessages = map[string]string{
 	"saved": "Saved.", "deleted": "Deleted.", "imported": "Imported.", "revoked": "Session revoked.", "widget-revoked": "Widget token revoked.",
-	"recovered": "Signed in with a recovery code. Add a new passkey now and consider regenerating codes.",
+	"retry-ok": "Fetched: the source works again.", "retry-failed": "Still failing: see the source's status.",
+	"retry-queued": "Retry scheduled: the source is fetched within a minute.",
+	"recovered":    "Signed in with a recovery code. Add a new passkey now and consider regenerating codes.",
 }
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, status int, p Page) {
@@ -203,6 +211,7 @@ func (s *Server) Handler() http.Handler {
 	priv.HandleFunc("GET /docs", s.docsPage)
 	priv.HandleFunc("POST /admin/sources/{id}", s.adminSourceSave)
 	priv.HandleFunc("POST /admin/sources/{id}/delete", s.adminSourceDelete)
+	priv.HandleFunc("POST /admin/sources/{id}/retry", s.adminSourceRetry)
 	priv.HandleFunc("GET /admin/rules", s.adminRules)
 	priv.HandleFunc("POST /admin/rules", s.adminRuleAdd)
 	priv.HandleFunc("POST /admin/rules/{id}/delete", s.adminRuleDelete)

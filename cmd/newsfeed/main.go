@@ -174,6 +174,7 @@ func serve(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	srv.Fetch = col.FetchOne
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv.Handler(),

@@ -108,6 +108,7 @@ table.sections tr.new input.name::placeholder { color: var(--dim); }
 .docs .toc { position: sticky; top: 1rem; font-size: .85rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
 .docs .toc ul { list-style: none; padding: 0; margin: .3rem 0 1rem; }
 .docs .toc li.l3 { padding-left: 1rem; }
+.docs-body { min-width: 0; }
 .docs article { min-width: 0; line-height: 1.55; }
 .docs article h1, .docs article h2, .docs article h3 { scroll-margin-top: 1rem; }
 .docs article h2 { border-bottom: 1px solid var(--line); padding-bottom: .2rem; margin-top: 2rem; }
@@ -117,3 +118,6 @@ table.sections tr.new input.name::placeholder { color: var(--dim); }
 .docs pre { overflow-x: auto; border: 1px solid var(--line); padding: .6rem; }
 .docs article#changelog { border-top: 2px solid var(--line); margin-top: 3rem; }
 @media (max-width: 760px) { .docs { grid-template-columns: 1fr; } .docs .toc { position: static; max-height: none; } }
+
+/* retry button next to a source error */
+button.small { font-size: .8em; padding: .05rem .4rem; margin-left: .3rem; }

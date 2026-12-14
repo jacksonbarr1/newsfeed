@@ -22,7 +22,8 @@
   <p><button class="primary" type="submit">save</button> <a href="/admin/sources">cancel</a></p>
 </form>
 {{if not .IsNew}}
-<p class="dim">Saving fetches the source again within a minute. Last error: {{if .Source.LastError}}<span class="err">{{.Source.LastError}}</span>{{else}}none{{end}}</p>
+<p class="dim">Saving fetches the source again within a minute. Last error: {{if .Source.LastError}}<span class="err">{{fetcherr .Source.LastError}}</span>{{else}}none{{end}}</p>
+{{if .Source.LastError}}<form method="post" action="/admin/sources/{{.Source.ID}}/retry" class="inline"><button type="submit">retry now</button></form>{{end}}
 <form method="post" action="/admin/sources/{{.Source.ID}}/delete" class="danger">
   <button type="submit" data-confirm="Delete {{.Source.Name}} and all its items?">delete source</button>
 </form>

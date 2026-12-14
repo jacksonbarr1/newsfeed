@@ -74,7 +74,7 @@ Each source is fetched on its own interval (*fetch every*, 10–1440 minutes); t
 | options | JSON; currently only Lobsters `tag` |
 | enabled | Disabled sources are not fetched and their items are not offered |
 
-**Source health:** the sources list shows *pool* (items collected and waiting for the next edition), *last ok*, *last new* (when the source last produced anything new; weeks of silence may mean the feed moved) and *status* (the last fetch error, if any). Known items are refreshed on every fetch (score, comment count, title).
+**Source health:** the sources list shows *pool* (items collected and waiting for the next edition), *last ok*, *last new* (when the source last produced anything new; weeks of silence may mean the feed moved) and *status*: *ok*, *pending* (not fetched yet), *off*, or what went wrong with the last fetch in plain words (e.g. "Couldn't look up the site's address (temporary DNS problem)"; the full technical error stays in the container log). A failed source is fetched again at its next interval; to try sooner, press **retry** next to the error (or *retry now* on the source's page): it fetches right away (up to 20 s) and says whether the source works again. Saving a source also schedules a fetch within a minute. Known items are refreshed on every fetch (score, comment count, title).
 
 **Choosing a mode:** use *followed* for low-volume sources where you want every post (roughly under one post a day), *ranked* for busy sources where you only want the best. Give every followed source a max so a burst (e.g. several releases at once) cannot crowd an edition.
 
@@ -181,7 +181,7 @@ All API calls use the **widget token** (Admin → Security → Dashboard widget)
 | `GET /api/widget` | token | JSON counts: `unread`, `total`, `edition`, `backlog`, `sources_failing`. No titles or links |
 | `GET /api/health` | token | `200 ok`, or `503` with one line per problem |
 
-`/api/health` reports an edition as missing 15 minutes after its time (if it is never built, the check stays at 503 until the next edition exists), and every enabled source whose last fetch failed (it clears on that source's next successful fetch). A monitor needs only the status code; the body carries the reason.
+`/api/health` reports an edition as missing 15 minutes after its time (if it is never built, the check stays at 503 until the next edition exists), and every enabled source whose last fetch failed, with the same plain-words reason as the sources list (it clears on that source's next successful fetch, or after a successful *retry*). A monitor needs only the status code; the body carries the reason.
 
 ## Running it {#running}
 
