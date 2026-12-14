@@ -2,7 +2,7 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/): before 1.0, a new feature raises the minor number and a fix the patch number. Each version is a git tag and a container image `ghcr.io/jacksonbarr1/newsfeed:<version>`.
 
-## Unreleased
+## 0.6.2 (2026-12-13)
 
 - **Retry button** next to a failed source (sources list and the source's page): fetches it right away and reports whether it works again, instead of waiting for its next interval.
 - **Plain-language fetch errors** in the admin UI and `/api/health` (e.g. "The site took too long to respond."); the technical error stays in the log.
