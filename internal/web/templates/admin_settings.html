@@ -6,6 +6,8 @@
   {{if .Upcoming}}<p class="dim">upcoming:{{range .Upcoming}} {{stamp .}} ·{{end}}</p>{{end}}
   <label>time zone <input name="timezone" value="{{.S.Timezone}}"></label>
   <label>items per edition <input name="edition_cap" type="number" min="1" max="200" value="{{.S.EditionCap}}"></label>
+  <label class="radio"><input type="checkbox" name="fill_to_cap" value="1"{{if .S.FillToCap}} checked{{end}}> fill to this number
+    <span class="dim">when sources' own max leave slots free, give them to the best items cut by a source max (marked “filled past source max” in why)</span></label>
   <fieldset><legend>layout</legend>
     <label class="radio"><input type="radio" name="layout" value="sections"{{if eq .S.Layout "sections"}} checked{{end}}> sections (newspaper)</label>
     <label class="radio"><input type="radio" name="layout" value="list"{{if eq .S.Layout "list"}} checked{{end}}> one list in edition order</label>

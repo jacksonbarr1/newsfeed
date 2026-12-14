@@ -19,7 +19,8 @@ type Settings struct {
 	RetentionDays  int    // editions and their items
 	FactsDays      int    // stats facts
 	SessionDays    int
-	LateBuildHours int // build a missed slot at startup if it is at most this old
+	LateBuildHours int  // build a missed slot at startup if it is at most this old
+	FillToCap      bool // fill free slots with items cut only by their source's max
 }
 
 // Defaults returns the initial configuration.
@@ -33,6 +34,7 @@ func Defaults() Settings {
 		FactsDays:      90,
 		SessionDays:    30,
 		LateBuildHours: 6,
+		FillToCap:      true,
 	}
 }
 
@@ -71,6 +73,8 @@ func Load(d *sql.DB) (Settings, error) {
 			atoi(&s.SessionDays)
 		case "late_build_hours":
 			atoi(&s.LateBuildHours)
+		case "fill_to_cap":
+			s.FillToCap = v == "1"
 		}
 	}
 	return s, rows.Err()
@@ -111,6 +115,7 @@ func Save(d *sql.DB, s Settings) error {
 		"layout": s.Layout, "retention_days": strconv.Itoa(s.RetentionDays),
 		"facts_days": strconv.Itoa(s.FactsDays), "session_days": strconv.Itoa(s.SessionDays),
 		"late_build_hours": strconv.Itoa(s.LateBuildHours),
+		"fill_to_cap":      map[bool]string{true: "1", false: "0"}[s.FillToCap],
 	}
 	tx, err := d.Begin()
 	if err != nil {

@@ -31,6 +31,7 @@ type SettingsJSON struct {
 	FactsDays      int    `json:"facts_days"`
 	SessionDays    int    `json:"session_days"`
 	LateBuildHours int    `json:"late_build_hours"`
+	FillToCap      *bool  `json:"fill_to_cap,omitempty"` // absent in older files: keep the default (on)
 }
 
 // SourceJSON is one source; Section refers to a section by name.
@@ -67,7 +68,8 @@ func Export(d *sql.DB) (File, error) {
 	if err != nil {
 		return f, err
 	}
-	f.Settings = &SettingsJSON{st.Timezone, st.Slots, st.EditionCap, st.Layout, st.RetentionDays, st.FactsDays, st.SessionDays, st.LateBuildHours}
+	fill := st.FillToCap
+	f.Settings = &SettingsJSON{st.Timezone, st.Slots, st.EditionCap, st.Layout, st.RetentionDays, st.FactsDays, st.SessionDays, st.LateBuildHours, &fill}
 	secs, err := sources.ListSections(d)
 	if err != nil {
 		return f, err
@@ -109,7 +111,7 @@ func Import(d *sql.DB, f File) (string, error) {
 		s := f.Settings
 		if err := settings.Save(d, settings.Settings{Timezone: s.Timezone, Slots: s.Slots, EditionCap: s.EditionCap,
 			Layout: s.Layout, RetentionDays: s.RetentionDays, FactsDays: s.FactsDays, SessionDays: s.SessionDays,
-			LateBuildHours: s.LateBuildHours}); err != nil {
+			LateBuildHours: s.LateBuildHours, FillToCap: s.FillToCap == nil || *s.FillToCap}); err != nil {
 			return "", fmt.Errorf("settings: %w", err)
 		}
 	}

@@ -54,7 +54,7 @@ func Build(d *sql.DB, st settings.Settings, scheduledAt time.Time, kind string) 
 		return 0, err
 	}
 	scored := Score(cands, srcs, rules, dists, now)
-	shown, cut := Select(scored, srcs, st.EditionCap)
+	shown, cut := Select(scored, srcs, st.EditionCap, st.FillToCap)
 
 	tx, err := d.Begin()
 	if err != nil {
@@ -216,8 +216,10 @@ func Score(cands []Candidate, srcs map[int64]sources.Source, rules []sources.Rul
 }
 
 // Select fills the edition: followed sources first (newest first), then ranked
-// items by rank, honouring per-source maxima and the edition cap.
-func Select(cands []Candidate, srcs map[int64]sources.Source, cap int) (shown, cut []Candidate) {
+// items by rank, honouring per-source maxima and the edition cap. With fill, slots
+// still free after that go to the best-ranked items that were cut only because
+// their source had reached its max.
+func Select(cands []Candidate, srcs map[int64]sources.Source, cap int, fill bool) (shown, cut []Candidate) {
 	var followed, ranked []Candidate
 	for _, c := range cands {
 		if c.Followed {
@@ -229,12 +231,12 @@ func Select(cands []Candidate, srcs map[int64]sources.Source, cap int) (shown, c
 	sort.SliceStable(followed, func(i, j int) bool { return followed[i].Published > followed[j].Published })
 	sort.SliceStable(ranked, func(i, j int) bool { return ranked[i].Rank > ranked[j].Rank })
 	perSource := map[int64]int{}
+	var overMax []Candidate // cut only by their source's max; fill candidates
 	place := func(c Candidate) {
 		max := srcs[c.SourceID].MaxPerEdition
 		switch {
 		case max > 0 && perSource[c.SourceID] >= max:
-			c.Reason += "; cut: source max reached"
-			cut = append(cut, c)
+			overMax = append(overMax, c)
 		case len(shown) >= cap:
 			c.Reason += "; cut: edition cap reached"
 			cut = append(cut, c)
@@ -248,6 +250,18 @@ func Select(cands []Candidate, srcs map[int64]sources.Source, cap int) (shown, c
 	}
 	for _, c := range ranked {
 		place(c)
+	}
+	if fill {
+		sort.SliceStable(overMax, func(i, j int) bool { return overMax[i].Rank > overMax[j].Rank })
+	}
+	for _, c := range overMax {
+		if fill && len(shown) < cap {
+			c.Reason += "; filled past source max"
+			shown = append(shown, c)
+			continue
+		}
+		c.Reason += "; cut: source max reached"
+		cut = append(cut, c)
 	}
 	return shown, cut
 }

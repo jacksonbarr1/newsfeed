@@ -2,6 +2,7 @@ package edition
 
 import (
 	"database/sql"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,7 +43,7 @@ func TestScoreAndSelect(t *testing.T) {
 			t.Fatalf("item %d should have been filtered", c.ItemID)
 		}
 	}
-	shown, cut := Select(scored, srcs, 6)
+	shown, cut := Select(scored, srcs, 6, false)
 	var got []int64
 	for _, c := range shown {
 		got = append(got, c.ItemID)
@@ -60,6 +61,37 @@ func TestScoreAndSelect(t *testing.T) {
 	}
 	if len(cut) != len(scored)-len(shown) {
 		t.Fatalf("cut %d + shown %d != scored %d", len(cut), len(shown), len(scored))
+	}
+
+	// Cap 10: the normal pass places 7 (blog 2, dive 2, hn 3) and stops there; "post c" (blog over
+	// max) and "hn 4" (hn over max) are cut. With fill, both are added, best rank first.
+	ids := func(l []Candidate) (out []int64) {
+		for _, c := range l {
+			out = append(out, c.ItemID)
+		}
+		return
+	}
+	shown, cut = Select(scored, srcs, 10, false)
+	if got := ids(shown); len(got) != 7 || len(cut) != 2 {
+		t.Fatalf("no fill: shown %v, cut %v", got, ids(cut))
+	}
+	for _, c := range cut {
+		if !strings.HasSuffix(c.Reason, "cut: source max reached") {
+			t.Fatalf("no fill: reason %q", c.Reason)
+		}
+	}
+	shown, cut = Select(scored, srcs, 10, true)
+	got = ids(shown)
+	if len(got) != 9 || len(cut) != 0 || got[7] != 3 || got[8] != 14 {
+		t.Fatalf("fill: shown %v, cut %v (want ... 3, 14 appended)", got, ids(cut))
+	}
+	if !strings.HasSuffix(shown[8].Reason, "filled past source max") {
+		t.Fatalf("fill: reason %q", shown[8].Reason)
+	}
+	// Fill never exceeds the cap: cap 8 takes only the best of the two.
+	shown, cut = Select(scored, srcs, 8, true)
+	if got := ids(shown); len(got) != 8 || got[7] != 3 || len(cut) != 1 || cut[0].ItemID != 14 {
+		t.Fatalf("fill cap 8: shown %v, cut %v", got, ids(cut))
 	}
 }
 

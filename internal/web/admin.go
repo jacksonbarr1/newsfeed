@@ -250,6 +250,7 @@ func (s *Server) adminSettingsSave(w http.ResponseWriter, r *http.Request) {
 		FactsDays:      formInt(r, "facts_days"),
 		SessionDays:    formInt(r, "session_days"),
 		LateBuildHours: formInt(r, "late_build_hours"),
+		FillToCap:      r.FormValue("fill_to_cap") == "1",
 	}
 	sections := strings.ReplaceAll(r.FormValue("sections"), "\r", "")
 	if err := settings.Save(s.DB, st); err != nil {
