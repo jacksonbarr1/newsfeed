@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/jacksonbarr1/newsfeed/internal/edition"
 )
@@ -38,7 +39,7 @@ func (s *Server) apiWidget(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Backlog += e.Unread
 	}
-	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM sources WHERE enabled = 1 AND last_error != ''`).Scan(&out.SourcesFailing); err != nil {
+	if err := s.DB.QueryRow(`SELECT COUNT(*) FROM sources WHERE `+failingWhere, time.Now().Add(-failingGrace).Unix()).Scan(&out.SourcesFailing); err != nil {
 		s.fail(w, r, err)
 		return
 	}

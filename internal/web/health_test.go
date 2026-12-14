@@ -82,6 +82,23 @@ func TestAPIHealth(t *testing.T) {
 	exec(`INSERT INTO sources(id, name, kind, created_at, last_error, enabled) VALUES (3, 'off', 'rss', 0, 'boom', 0)`)
 	check(slot.Add(40*time.Minute), "source Lobsters: The site took too long to respond.")
 
+	// A one-off error on a source that worked an hour ago, and a source added an hour
+	// ago that never worked: both stay quiet until 12 h without a successful fetch.
+	t0 := slot.Add(40 * time.Minute)
+	exec(`INSERT INTO sources(id, name, kind, created_at, last_error, last_ok_at) VALUES (4, 'Blip', 'rss', 0, 'lookup x: server misbehaving', ?)`, t0.Add(-time.Hour).Unix())
+	exec(`INSERT INTO sources(id, name, kind, created_at, last_error) VALUES (5, 'Fresh', 'rss', ?, 'HTTP 404 from x')`, t0.Add(-time.Hour).Unix())
+	check(t0, "source Lobsters: The site took too long to respond.")
+	exec(`UPDATE sources SET last_ok_at = ? WHERE id = 4`, t0.Add(-11*time.Hour).Unix())
+	exec(`UPDATE sources SET created_at = ? WHERE id = 5`, t0.Add(-11*time.Hour).Unix())
+	check(t0, "source Lobsters: The site took too long to respond.") // 11 h: still quiet
+	exec(`UPDATE sources SET last_ok_at = ? WHERE id = 4`, t0.Add(-13*time.Hour).Unix())
+	exec(`UPDATE sources SET created_at = ? WHERE id = 5`, t0.Add(-13*time.Hour).Unix())
+	check(t0, // 13 h without success: now reported
+		"source Blip: Couldn't look up the site's address (temporary DNS problem).",
+		"source Fresh: Feed not found: it may have moved or been removed.",
+		"source Lobsters: The site took too long to respond.")
+	exec(`DELETE FROM sources WHERE id IN (4, 5)`)
+
 	check(slot.Add(17*time.Hour+5*time.Minute), // next day 01:05: 16:00 slot missing
 		"edition Mon 16:00 was not built (9h05m overdue)", "source Lobsters: The site took too long to respond.")
 

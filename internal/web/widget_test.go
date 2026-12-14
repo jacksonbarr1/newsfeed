@@ -65,6 +65,8 @@ func TestAPIWidget(t *testing.T) {
 	}
 	exec(`INSERT INTO sources(id, name, kind, created_at, last_error) VALUES (1, 'a', 'rss', 0, 'boom'), (2, 'b', 'rss', 0, '')`)
 	exec(`INSERT INTO sources(id, name, kind, created_at, last_error, enabled) VALUES (3, 'c', 'rss', 0, 'boom', 0)`)
+	// Worked 10 minutes ago: a fresh error does not count as failing yet (12 h grace).
+	exec(`INSERT INTO sources(id, name, kind, created_at, last_error, last_ok_at) VALUES (4, 'd', 'rss', 0, 'boom', strftime('%s','now') - 600)`)
 	for i := 1; i <= 6; i++ {
 		exec(`INSERT INTO items(id, source_id, external_id, canonical_url, url, title, published_at, first_seen_at) VALUES (?, 1, ?, '', '', 't', 0, 0)`, i, i)
 	}

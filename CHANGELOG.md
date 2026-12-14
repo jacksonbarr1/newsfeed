@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/): before 1.0, a new feature raises the minor number and a fix the patch number. Each version is a git tag and a container image `ghcr.io/jacksonbarr1/newsfeed:<version>`.
 
+## 0.6.3 (2026-12-13)
+
+- **Fewer false alarms:** `/api/health` and the widget's `sources_failing` count a source only after 12 hours without a successful fetch. The sources list still shows every error immediately, with its retry button.
+
 ## 0.6.2 (2026-12-13)
 
 - **Retry button** next to a failed source (sources list and the source's page): fetches it right away and reports whether it works again, instead of waiting for its next interval.

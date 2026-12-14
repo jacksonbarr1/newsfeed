@@ -38,8 +38,18 @@ func (s *Server) apiHealth(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintln(w, "ok")
 }
 
+// failingGrace is how long a source must have gone without a successful fetch (or,
+// if it never had one, since it was added) before /api/health and the widget count
+// it as failing. One-off errors (a DNS hiccup, a 503) clear on the next fetch or a
+// retry long before that; the sources list still shows every error at once.
+const failingGrace = 12 * time.Hour
+
+// failingWhere selects enabled sources that have been failing for failingGrace;
+// its one argument is the cut-off time (unix seconds).
+const failingWhere = `enabled = 1 AND last_error != '' AND COALESCE(last_ok_at, created_at) < ?`
+
 // healthProblems lists what needs attention: the database, an edition that should
-// exist by now but doesn't, and enabled sources whose last fetch failed.
+// exist by now but doesn't, and enabled sources failing for over failingGrace.
 func (s *Server) healthProblems(now time.Time) ([]string, error) {
 	if err := s.DB.Ping(); err != nil {
 		return []string{"database: " + err.Error()}, nil
@@ -58,7 +68,7 @@ func (s *Server) healthProblems(now time.Time) ([]string, error) {
 				at.Format("Mon 15:04"), shortDur(now.Sub(at))))
 		}
 	}
-	rows, err := s.DB.Query(`SELECT name, last_error FROM sources WHERE enabled = 1 AND last_error != '' ORDER BY name`)
+	rows, err := s.DB.Query(`SELECT name, last_error FROM sources WHERE `+failingWhere+` ORDER BY name`, now.Add(-failingGrace).Unix())
 	if err != nil {
 		return nil, err
 	}

@@ -181,7 +181,7 @@ All API calls use the **widget token** (Admin → Security → Dashboard widget)
 | `GET /api/widget` | token | JSON counts: `unread`, `total`, `edition`, `backlog`, `sources_failing`. No titles or links |
 | `GET /api/health` | token | `200 ok`, or `503` with one line per problem |
 
-`/api/health` reports an edition as missing 15 minutes after its time (if it is never built, the check stays at 503 until the next edition exists), and every enabled source whose last fetch failed, with the same plain-words reason as the sources list (it clears on that source's next successful fetch, or after a successful *retry*). A monitor needs only the status code; the body carries the reason.
+`/api/health` reports an edition as missing 15 minutes after its time (if it is never built, the check stays at 503 until the next edition exists), and every enabled source that has been failing for **12 hours** (no successful fetch in 12 h, or none since it was added 12+ h ago), with the same plain-words reason as the sources list. One-off errors (a DNS hiccup, a brief outage) clear on the next fetch or a *retry* long before that, so they don't page you; the sources list still shows every error at once. The widget's `sources_failing` uses the same 12-hour rule. A monitor needs only the status code; the body carries the reason.
 
 ## Running it {#running}
 
