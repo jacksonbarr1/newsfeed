@@ -200,6 +200,7 @@ func (s *Server) Handler() http.Handler {
 	priv.HandleFunc("GET /admin/sources/{id}", s.adminSourceForm)
 	priv.HandleFunc("GET /admin/sources/{id}/stats", s.adminSourceStats)
 	priv.HandleFunc("GET /admin/stats", s.adminStats)
+	priv.HandleFunc("GET /docs", s.docsPage)
 	priv.HandleFunc("POST /admin/sources/{id}", s.adminSourceSave)
 	priv.HandleFunc("POST /admin/sources/{id}/delete", s.adminSourceDelete)
 	priv.HandleFunc("GET /admin/rules", s.adminRules)

@@ -11,8 +11,11 @@ Sources are collected quietly in the background. At scheduled times (default 08:
 - **Login:** passkeys (WebAuthn) only, plus one-time recovery codes. No passwords.
 - **Admin UI:** sources (with fetch health), rules, schedule, sections, cap, retention, passkeys, sessions, config export/import.
 - **Edition cap:** followed sources first (newest first), then ranked items by score, each source limited by its own max. With "fill to this number" (default on), slots still free go to the best items cut only by a source max.
-- **Stats:** per source over 7/30/90 days: fetched, offered (shown + cut) and shown per day and per edition, cut share, and how many shown items you opened, marked read, or left untouched; a 14-day table and cut reasons per source.
+- **Section budgets:** each section gets a share of the edition (relative weights); unused slots flow to the others, share 0 means leftovers only, followed posts stay guaranteed. Off until enabled in settings.
+- **Stats:** per section and per source over 7/30/90 days: fetched, offered (shown + cut) and shown per day and per edition, cut share, and how many shown items you opened, marked read, or left untouched; a 14-day table and cut reasons per source.
 - **Safety:** outbound fetches refuse private, loopback, link-local and CGNAT addresses (also after redirects).
+
+**Documentation:** the [user guide](docs/guide.md) explains how every feature behaves and is meant to; see also the [changelog](CHANGELOG.md). Both are served in the app at `/docs`.
 
 Single static Go binary, SQLite (pure Go, no CGO), server-rendered HTML with a little plain JavaScript.
 

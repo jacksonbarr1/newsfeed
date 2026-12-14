@@ -1,0 +1,12 @@
+{{define "content"}}{{with .Data}}
+<div class="docs">
+<nav class="toc">
+  <strong>Guide</strong>
+  <ul>{{range .TOC}}<li class="l{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ul>
+  <strong><a href="#changelog">Changelog</a></strong>
+  <ul>{{range .ChangelogTOC}}<li class="l{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ul>
+</nav>
+<article>{{.Guide}}</article>
+<article id="changelog">{{.Changelog}}</article>
+</div>
+{{end}}{{end}}

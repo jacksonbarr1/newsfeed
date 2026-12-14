@@ -102,3 +102,18 @@ table.sections input { width: 100%; padding: .2rem .35rem; }
 table.sections input.pos, table.sections input.share { width: 5rem; text-align: right; }
 table.sections .target { font-weight: bold; }
 table.sections tr.new input.name::placeholder { color: var(--dim); }
+
+/* docs */
+.docs { display: grid; grid-template-columns: 14rem 1fr; gap: 2rem; align-items: start; }
+.docs .toc { position: sticky; top: 1rem; font-size: .85rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+.docs .toc ul { list-style: none; padding: 0; margin: .3rem 0 1rem; }
+.docs .toc li.l3 { padding-left: 1rem; }
+.docs article { min-width: 0; line-height: 1.55; }
+.docs article h1, .docs article h2, .docs article h3 { scroll-margin-top: 1rem; }
+.docs article h2 { border-bottom: 1px solid var(--line); padding-bottom: .2rem; margin-top: 2rem; }
+.docs .anchor { color: var(--dim); font-weight: normal; text-decoration: none; visibility: hidden; }
+.docs h1:hover .anchor, .docs h2:hover .anchor, .docs h3:hover .anchor { visibility: visible; }
+.docs blockquote { border-left: 3px solid var(--line); margin: 1rem 0; padding: .1rem 1rem; color: var(--dim); }
+.docs pre { overflow-x: auto; border: 1px solid var(--line); padding: .6rem; }
+.docs article#changelog { border-top: 2px solid var(--line); margin-top: 3rem; }
+@media (max-width: 760px) { .docs { grid-template-columns: 1fr; } .docs .toc { position: static; max-height: none; } }
