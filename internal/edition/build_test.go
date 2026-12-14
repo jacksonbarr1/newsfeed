@@ -43,7 +43,7 @@ func TestScoreAndSelect(t *testing.T) {
 			t.Fatalf("item %d should have been filtered", c.ItemID)
 		}
 	}
-	shown, cut := Select(scored, srcs, 6, false)
+	shown, cut := Select(scored, srcs, SelectOptions{Cap: 6})
 	var got []int64
 	for _, c := range shown {
 		got = append(got, c.ItemID)
@@ -71,7 +71,7 @@ func TestScoreAndSelect(t *testing.T) {
 		}
 		return
 	}
-	shown, cut = Select(scored, srcs, 10, false)
+	shown, cut = Select(scored, srcs, SelectOptions{Cap: 10})
 	if got := ids(shown); len(got) != 7 || len(cut) != 2 {
 		t.Fatalf("no fill: shown %v, cut %v", got, ids(cut))
 	}
@@ -80,7 +80,7 @@ func TestScoreAndSelect(t *testing.T) {
 			t.Fatalf("no fill: reason %q", c.Reason)
 		}
 	}
-	shown, cut = Select(scored, srcs, 10, true)
+	shown, cut = Select(scored, srcs, SelectOptions{Cap: 10, Fill: true})
 	got = ids(shown)
 	if len(got) != 9 || len(cut) != 0 || got[7] != 3 || got[8] != 14 {
 		t.Fatalf("fill: shown %v, cut %v (want ... 3, 14 appended)", got, ids(cut))
@@ -89,7 +89,7 @@ func TestScoreAndSelect(t *testing.T) {
 		t.Fatalf("fill: reason %q", shown[8].Reason)
 	}
 	// Fill never exceeds the cap: cap 8 takes only the best of the two.
-	shown, cut = Select(scored, srcs, 8, true)
+	shown, cut = Select(scored, srcs, SelectOptions{Cap: 8, Fill: true})
 	if got := ids(shown); len(got) != 8 || got[7] != 3 || len(cut) != 1 || cut[0].ItemID != 14 {
 		t.Fatalf("fill cap 8: shown %v, cut %v", got, ids(cut))
 	}

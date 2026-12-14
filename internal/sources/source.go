@@ -161,11 +161,14 @@ type Section struct {
 	ID       int64
 	Name     string
 	Position int
+	Share    float64 // relative share of an edition when balancing; 0 = only leftovers
+	Sources  int     // number of sources assigned (filled by ListSections)
 }
 
 // ListSections returns sections in display order.
 func ListSections(d *sql.DB) ([]Section, error) {
-	rows, err := d.Query(`SELECT id, name, position FROM sections ORDER BY position, name`)
+	rows, err := d.Query(`SELECT s.id, s.name, s.position, s.share,
+		(SELECT COUNT(*) FROM sources WHERE section_id = s.id) FROM sections s ORDER BY s.position, s.name`)
 	if err != nil {
 		return nil, err
 	}
@@ -173,12 +176,92 @@ func ListSections(d *sql.DB) ([]Section, error) {
 	var out []Section
 	for rows.Next() {
 		var s Section
-		if err := rows.Scan(&s.ID, &s.Name, &s.Position); err != nil {
+		if err := rows.Scan(&s.ID, &s.Name, &s.Position, &s.Share, &s.Sources); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
 	}
 	return out, rows.Err()
+}
+
+// SaveSectionTable replaces the section list from the settings table. Rows keep their
+// ID, so renaming a section keeps its sources; rows with ID 0 are new; existing
+// sections missing from rows are deleted (their sources become unsectioned).
+func SaveSectionTable(d *sql.DB, rows []Section) error {
+	seen := map[string]bool{}
+	for _, r := range rows {
+		n := strings.ToLower(strings.TrimSpace(r.Name))
+		if n == "" {
+			return fmt.Errorf("section name missing")
+		}
+		if seen[n] {
+			return fmt.Errorf("section %q appears twice", strings.TrimSpace(r.Name))
+		}
+		seen[n] = true
+		if r.Share < 0 || r.Share > 100 {
+			return fmt.Errorf("share for %q must be 0–100", strings.TrimSpace(r.Name))
+		}
+	}
+	tx, err := d.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	keep := map[int64]bool{}
+	for _, r := range rows {
+		if r.ID > 0 {
+			keep[r.ID] = true
+		}
+	}
+	existing, err := tx.Query(`SELECT id FROM sections`)
+	if err != nil {
+		return err
+	}
+	var drop []int64
+	for existing.Next() {
+		var id int64
+		existing.Scan(&id)
+		if !keep[id] {
+			drop = append(drop, id)
+		}
+	}
+	existing.Close()
+	for _, id := range drop {
+		if _, err := tx.Exec(`DELETE FROM sections WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	// Two phases so names can be swapped or reused without tripping UNIQUE(name).
+	for id := range keep {
+		if _, err := tx.Exec(`UPDATE sections SET name = '\x00' || id WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	for i, r := range rows {
+		name := strings.TrimSpace(r.Name)
+		if r.ID > 0 {
+			res, err := tx.Exec(`UPDATE sections SET name = ?, position = ?, share = ? WHERE id = ?`, name, i, r.Share, r.ID)
+			if err != nil {
+				return err
+			}
+			if n, _ := res.RowsAffected(); n == 1 {
+				continue
+			}
+		}
+		if _, err := tx.Exec(`INSERT INTO sections(name, position, share) VALUES (?, ?, ?)`, name, i, r.Share); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// SetSectionShare sets the share of the section with this name (case-insensitive), if it exists.
+func SetSectionShare(d *sql.DB, name string, share float64) error {
+	if share < 0 || share > 100 {
+		return fmt.Errorf("share for %q must be 0–100", name)
+	}
+	_, err := d.Exec(`UPDATE sections SET share = ? WHERE lower(name) = lower(?)`, share, strings.TrimSpace(name))
+	return err
 }
 
 // SaveSections replaces the section list from an ordered list of names,

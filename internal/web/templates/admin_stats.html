@@ -38,5 +38,16 @@
   <td class="num">{{pct .IgnorePct}}</td>
 </tr>{{end}}
 </tbody></table></div>
+<h2 id="sections">By section</h2>
+<div class="scroll"><table class="grid">
+<thead><tr><th>section</th><th class="num">share</th><th class="num" title="slots in a full edition with the current shares and cap">target</th>
+  <th class="num" title="average shown per edition in this window">shown/ed</th><th class="num" title="average offered (shown + cut) per edition">offered/ed</th>
+  <th class="num" title="share of editions where the section had fewer items to offer than its target">starved</th></tr></thead>
+<tbody>
+{{range .Sections}}<tr><td>{{.Name}}</td><td class="num">{{num .Share}}</td><td class="num">{{if .Target}}{{.Target}}{{else}}–{{end}}</td>
+  <td class="num">{{dec1 .Shown}}</td><td class="num">{{dec1 .Offered}}</td><td class="num">{{pct .Starved}}</td></tr>{{end}}
+</tbody></table></div>
+<p class="dim">{{if .Balance}}Balancing is on.{{else}}Balancing is off: targets show what the current shares would give (Admin → Settings).{{end}}
+  Often starved = the section rarely has enough items for its share: add a source (or lower the share), changing the share alone won't help. Sections are counted with today's source assignments.</p>
 <p class="dim">“fetched” covers the last 7 days only (items are purged after about a week); everything else uses the window. A short history (a new install, or a new source) is averaged over the days it really covers. Hover a column for its meaning; click to sort.</p>
 {{end}}{{end}}

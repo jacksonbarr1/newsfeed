@@ -12,15 +12,16 @@ import (
 
 // Settings is the full editable configuration.
 type Settings struct {
-	Timezone       string // IANA name
-	Slots          string // one slot per line: "08:00" or "08:00 mon,tue,wed"
-	EditionCap     int
-	Layout         string // sections | list
-	RetentionDays  int    // editions and their items
-	FactsDays      int    // stats facts
-	SessionDays    int
-	LateBuildHours int  // build a missed slot at startup if it is at most this old
-	FillToCap      bool // fill free slots with items cut only by their source's max
+	Timezone        string // IANA name
+	Slots           string // one slot per line: "08:00" or "08:00 mon,tue,wed"
+	EditionCap      int
+	Layout          string // sections | list
+	RetentionDays   int    // editions and their items
+	FactsDays       int    // stats facts
+	SessionDays     int
+	LateBuildHours  int  // build a missed slot at startup if it is at most this old
+	FillToCap       bool // fill free slots with items cut only by their source's max
+	BalanceSections bool // share each edition between sections by their share
 }
 
 // Defaults returns the initial configuration.
@@ -75,6 +76,8 @@ func Load(d *sql.DB) (Settings, error) {
 			atoi(&s.LateBuildHours)
 		case "fill_to_cap":
 			s.FillToCap = v == "1"
+		case "balance_sections":
+			s.BalanceSections = v == "1"
 		}
 	}
 	return s, rows.Err()
@@ -116,6 +119,7 @@ func Save(d *sql.DB, s Settings) error {
 		"facts_days": strconv.Itoa(s.FactsDays), "session_days": strconv.Itoa(s.SessionDays),
 		"late_build_hours": strconv.Itoa(s.LateBuildHours),
 		"fill_to_cap":      map[bool]string{true: "1", false: "0"}[s.FillToCap],
+		"balance_sections": map[bool]string{true: "1", false: "0"}[s.BalanceSections],
 	}
 	tx, err := d.Begin()
 	if err != nil {

@@ -98,3 +98,7 @@ form.inline { display: inline; }
 .box { border: 1px solid var(--accent); padding: 0 1rem 1rem; }
 .danger button { color: var(--err); border-color: var(--err); margin-top: 2rem; }
 tr.total td { border-top: 1px solid var(--fg); }
+table.sections input { width: 100%; padding: .2rem .35rem; }
+table.sections input.pos, table.sections input.share { width: 5rem; text-align: right; }
+table.sections .target { font-weight: bold; }
+table.sections tr.new input.name::placeholder { color: var(--dim); }

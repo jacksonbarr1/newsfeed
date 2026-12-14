@@ -17,21 +17,24 @@ type File struct {
 	Version  int           `json:"version"`
 	Settings *SettingsJSON `json:"settings,omitempty"`
 	Sections []string      `json:"sections"`
-	Sources  []SourceJSON  `json:"sources"`
-	Rules    []RuleJSON    `json:"rules"`
+	// SectionShares maps section name to its share (balancing). Absent sections keep theirs.
+	SectionShares map[string]float64 `json:"section_shares,omitempty"`
+	Sources       []SourceJSON       `json:"sources"`
+	Rules         []RuleJSON         `json:"rules"`
 }
 
 // SettingsJSON mirrors settings.Settings.
 type SettingsJSON struct {
-	Timezone       string `json:"timezone"`
-	Slots          string `json:"slots"`
-	EditionCap     int    `json:"edition_cap"`
-	Layout         string `json:"layout"`
-	RetentionDays  int    `json:"retention_days"`
-	FactsDays      int    `json:"facts_days"`
-	SessionDays    int    `json:"session_days"`
-	LateBuildHours int    `json:"late_build_hours"`
-	FillToCap      *bool  `json:"fill_to_cap,omitempty"` // absent in older files: keep the default (on)
+	Timezone        string `json:"timezone"`
+	Slots           string `json:"slots"`
+	EditionCap      int    `json:"edition_cap"`
+	Layout          string `json:"layout"`
+	RetentionDays   int    `json:"retention_days"`
+	FactsDays       int    `json:"facts_days"`
+	SessionDays     int    `json:"session_days"`
+	LateBuildHours  int    `json:"late_build_hours"`
+	FillToCap       *bool  `json:"fill_to_cap,omitempty"`      // absent in older files: keep the default (on)
+	BalanceSections *bool  `json:"balance_sections,omitempty"` // absent in older files: keep the current value
 }
 
 // SourceJSON is one source; Section refers to a section by name.
@@ -68,14 +71,16 @@ func Export(d *sql.DB) (File, error) {
 	if err != nil {
 		return f, err
 	}
-	fill := st.FillToCap
-	f.Settings = &SettingsJSON{st.Timezone, st.Slots, st.EditionCap, st.Layout, st.RetentionDays, st.FactsDays, st.SessionDays, st.LateBuildHours, &fill}
+	fill, balance := st.FillToCap, st.BalanceSections
+	f.Settings = &SettingsJSON{st.Timezone, st.Slots, st.EditionCap, st.Layout, st.RetentionDays, st.FactsDays, st.SessionDays, st.LateBuildHours, &fill, &balance}
 	secs, err := sources.ListSections(d)
 	if err != nil {
 		return f, err
 	}
+	f.SectionShares = map[string]float64{}
 	for _, s := range secs {
 		f.Sections = append(f.Sections, s.Name)
+		f.SectionShares[s.Name] = s.Share
 	}
 	srcs, err := sources.List(d)
 	if err != nil {
@@ -109,9 +114,17 @@ func Import(d *sql.DB, f File) (string, error) {
 	}
 	if f.Settings != nil {
 		s := f.Settings
+		cur, err := settings.Load(d)
+		if err != nil {
+			return "", err
+		}
+		balance := cur.BalanceSections
+		if s.BalanceSections != nil {
+			balance = *s.BalanceSections
+		}
 		if err := settings.Save(d, settings.Settings{Timezone: s.Timezone, Slots: s.Slots, EditionCap: s.EditionCap,
 			Layout: s.Layout, RetentionDays: s.RetentionDays, FactsDays: s.FactsDays, SessionDays: s.SessionDays,
-			LateBuildHours: s.LateBuildHours, FillToCap: s.FillToCap == nil || *s.FillToCap}); err != nil {
+			LateBuildHours: s.LateBuildHours, FillToCap: s.FillToCap == nil || *s.FillToCap, BalanceSections: balance}); err != nil {
 			return "", fmt.Errorf("settings: %w", err)
 		}
 	}
@@ -139,6 +152,11 @@ func Import(d *sql.DB, f File) (string, error) {
 	}
 	if err := sources.SaveSections(d, names); err != nil {
 		return "", err
+	}
+	for name, share := range f.SectionShares {
+		if err := sources.SetSectionShare(d, name, share); err != nil {
+			return "", err
+		}
 	}
 	secs, _ = sources.ListSections(d)
 	secID := map[string]int64{}

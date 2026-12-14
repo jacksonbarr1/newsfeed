@@ -9,7 +9,7 @@
     <label class="radio"><input type="radio" name="mode" value="followed"{{if eq .Source.Mode "followed"}} checked{{end}}> followed: every post goes in (first), up to the per-edition max</label>
     <label class="radio"><input type="radio" name="mode" value="ranked"{{if eq .Source.Mode "ranked"}} checked{{end}}> ranked: only the best posts compete for the remaining slots</label>
   </fieldset>
-  <label>weight <input name="weight" type="number" step="0.1" min="0.1" max="10" value="{{num .Source.Weight}}"> <span class="dim">multiplies the rank score (ranked sources)</span></label>
+  <label>weight <input name="weight" type="number" step="0.1" min="0.1" max="10" value="{{num .Source.Weight}}"> <span class="dim">multiplies the rank score (ranked sources); with section balancing it only orders items within the section</span></label>
   <label>max per edition <input name="max_per_edition" type="number" min="0" value="{{.Source.MaxPerEdition}}"> <span class="dim">0 = no limit</span></label>
   <label>min score <input name="min_score" type="number" step="1" min="0" value="{{num .Source.MinScore}}"> <span class="dim">HN points / Lobsters score; ignored for feeds</span></label>
   <label>fetch every (min) <input name="fetch_interval_min" type="number" min="10" max="1440" value="{{.Source.FetchIntervalMin}}"></label>

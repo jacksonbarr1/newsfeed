@@ -63,6 +63,31 @@
     e.preventDefault();
   });
 
+  // ---------- settings: section slots preview ----------
+  // Same rule as the server (edition.Targets): each slot goes to the section with the
+  // largest share / (2 * slots + 1); share 0 never gets a target.
+  const secTable = $("#sections");
+  if (secTable) {
+    const capInput = $('input[name="edition_cap"]');
+    const preview = () => {
+      const rows = $$("tbody tr", secTable).filter((tr) => $(".name", tr).value.trim() !== "");
+      const shares = rows.map((tr) => Math.max(0, parseFloat($(".share", tr).value) || 0));
+      const seats = shares.map(() => 0);
+      const cap = parseInt(capInput && capInput.value, 10) || +secTable.dataset.cap || 0;
+      for (let n = 0; n < cap; n++) {
+        let best = -1, bestP = 0;
+        shares.forEach((s, i) => { if (s > 0) { const p = s / (2 * seats[i] + 1); if (best < 0 || p > bestP) { best = i; bestP = p; } } });
+        if (best < 0) break;
+        seats[best]++;
+      }
+      $$("tbody tr", secTable).forEach((tr) => { $(".target", tr).textContent = ""; });
+      rows.forEach((tr, i) => { $(".target", tr).textContent = seats[i]; });
+    };
+    secTable.addEventListener("input", preview);
+    if (capInput) capInput.addEventListener("input", preview);
+    preview();
+  }
+
   // ---------- passkeys ----------
   const b64uToBuf = (s) => {
     s = s.replace(/-/g, "+").replace(/_/g, "/");

@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/jacksonbarr1/newsfeed/internal/edition"
 	"github.com/jacksonbarr1/newsfeed/internal/sources"
 )
 
@@ -163,6 +165,102 @@ func sourceStats(d *sql.DB, now time.Time, days int) ([]SourceStat, error) {
 	return out, nil
 }
 
+// SectionStat is one row of the per-section table: how a section fared per edition.
+type SectionStat struct {
+	Name     string
+	Share    float64
+	Target   int     // slots in a full edition with the current shares and cap
+	Shown    float64 // average shown per edition
+	Offered  float64 // average offered (shown + cut) per edition
+	Starved  int     // % of editions where fewer items were offered than its target (-1 = no target)
+	Editions int
+}
+
+// sectionStats summarises editions since from by section (current source → section mapping;
+// sources without a section, or deleted ones, count as "Other").
+func sectionStats(d *sql.DB, from int64, secs []sources.Section, cap int) ([]SectionStat, error) {
+	shares := make([]float64, len(secs))
+	other := -1
+	for i, s := range secs {
+		shares[i] = s.Share
+		if strings.EqualFold(s.Name, "Other") {
+			other = i
+		}
+	}
+	targets := edition.Targets(shares, cap)
+	idx := map[int64]int{}
+	for i, s := range secs {
+		idx[s.ID] = i
+	}
+	out := make([]SectionStat, len(secs))
+	for i, s := range secs {
+		out[i] = SectionStat{Name: s.Name, Share: s.Share, Target: targets[i]}
+	}
+	if other < 0 {
+		out = append(out, SectionStat{Name: "Other", Share: 1})
+		other = len(out) - 1
+	}
+	rows, err := d.Query(`SELECT f.edition_at, s.section_id, COUNT(*), SUM(f.status = 'shown')
+		FROM facts f LEFT JOIN sources s ON s.id = f.source_id
+		WHERE f.edition_at >= ? GROUP BY f.edition_at, s.section_id`, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	type cell struct{ offered, shown int }
+	per := map[int64]map[int]*cell{} // edition -> section index -> counts
+	for rows.Next() {
+		var at int64
+		var sec sql.NullInt64
+		var offered, shown int
+		if err := rows.Scan(&at, &sec, &offered, &shown); err != nil {
+			return nil, err
+		}
+		i := other
+		if sec.Valid {
+			if j, ok := idx[sec.Int64]; ok {
+				i = j
+			}
+		}
+		if per[at] == nil {
+			per[at] = map[int]*cell{}
+		}
+		if per[at][i] == nil {
+			per[at][i] = &cell{}
+		}
+		per[at][i].offered += offered
+		per[at][i].shown += shown
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	n := len(per)
+	for i := range out {
+		out[i].Editions = n
+		out[i].Starved = -1
+		if n == 0 {
+			continue
+		}
+		var off, sh, starved int
+		for _, m := range per {
+			c := m[i]
+			if c == nil {
+				c = &cell{}
+			}
+			off += c.offered
+			sh += c.shown
+			if out[i].Target > 0 && c.offered < out[i].Target {
+				starved++
+			}
+		}
+		out[i].Offered, out[i].Shown = float64(off)/float64(n), float64(sh)/float64(n)
+		if out[i].Target > 0 {
+			out[i].Starved = Pct(starved, n)
+		}
+	}
+	return out, nil
+}
+
 // DayRow is one local day of a source's history.
 type DayRow struct {
 	Day string // e.g. "Sun 13 Dec"
@@ -278,13 +376,25 @@ func (s *Server) adminStats(w http.ResponseWriter, r *http.Request) {
 		total.Dupes7 += x.Dupes7
 		total.Editions, total.Days, total.FetchDays7 = x.Editions, x.Days, x.FetchDays7
 	}
+	secs, err := sources.ListSections(s.DB)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	bySection, err := sectionStats(s.DB, time.Now().AddDate(0, 0, -days).Unix(), secs, st.EditionCap)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	s.render(w, r, "admin_stats", 200, Page{Title: "admin · stats", Nav: "admin", Data: struct {
-		Days    int
-		Windows []int
-		Sort    string
-		List    []SourceStat
-		Total   SourceStat
-	}{days, windowsFor(st.FactsDays), sortBy, list, total}})
+		Days     int
+		Windows  []int
+		Sort     string
+		List     []SourceStat
+		Total    SourceStat
+		Sections []SectionStat
+		Balance  bool
+	}{days, windowsFor(st.FactsDays), sortBy, list, total, bySection, st.BalanceSections}})
 }
 
 func (s *Server) adminSourceStats(w http.ResponseWriter, r *http.Request) {

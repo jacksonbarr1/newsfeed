@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"sort"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/jacksonbarr1/newsfeed/internal/auth"
+	"github.com/jacksonbarr1/newsfeed/internal/edition"
 	"github.com/jacksonbarr1/newsfeed/internal/seed"
 	"github.com/jacksonbarr1/newsfeed/internal/settings"
 	"github.com/jacksonbarr1/newsfeed/internal/sources"
@@ -211,12 +213,32 @@ func (s *Server) adminRuleDelete(w http.ResponseWriter, r *http.Request) {
 
 type settingsData struct {
 	S        settings.Settings
-	Sections string
+	Sections []sectionRow
+	Blank    []int // empty rows for adding sections
 	Upcoming []time.Time
 }
 
-func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, st settings.Settings, sections string, status int, errMsg string) {
-	d := settingsData{S: st, Sections: sections}
+// sectionRow is one row of the sections table, with its target slots for a full edition.
+type sectionRow struct {
+	sources.Section
+	Target int
+}
+
+func sectionRows(secs []sources.Section, cap int) []sectionRow {
+	shares := make([]float64, len(secs))
+	for i, x := range secs {
+		shares[i] = x.Share
+	}
+	t := edition.Targets(shares, cap)
+	out := make([]sectionRow, len(secs))
+	for i, x := range secs {
+		out[i] = sectionRow{x, t[i]}
+	}
+	return out
+}
+
+func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, st settings.Settings, secs []sources.Section, status int, errMsg string) {
+	d := settingsData{S: st, Sections: sectionRows(secs, st.EditionCap), Blank: []int{1, 2, 3}}
 	if slots, err := settings.ParseSlots(st.Slots); err == nil {
 		t := time.Now()
 		for i := 0; i < 4; i++ {
@@ -233,32 +255,78 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, st setting
 
 func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request) {
 	secs, _ := sources.ListSections(s.DB)
-	var names []string
-	for _, x := range secs {
-		names = append(names, x.Name)
+	s.settingsPage(w, r, s.settings(), secs, 200, "")
+}
+
+// parseSectionTable reads the sections table: rows in order of their position field
+// (ties keep table order); a row with an empty name is dropped (deleting that section).
+func parseSectionTable(r *http.Request) ([]sources.Section, error) {
+	if err := r.ParseForm(); err != nil {
+		return nil, err
 	}
-	s.settingsPage(w, r, s.settings(), strings.Join(names, "\n"), 200, "")
+	ids, names, shares, pos := r.PostForm["sec_id"], r.PostForm["sec_name"], r.PostForm["sec_share"], r.PostForm["sec_pos"]
+	if len(names) != len(ids) || len(shares) != len(ids) || len(pos) != len(ids) {
+		return nil, fmt.Errorf("sections table is incomplete; reload the page")
+	}
+	type row struct {
+		s   sources.Section
+		pos float64
+		idx int
+	}
+	var rows []row
+	for i := range ids {
+		name := strings.TrimSpace(names[i])
+		if name == "" {
+			continue
+		}
+		id, _ := strconv.ParseInt(ids[i], 10, 64)
+		sh, err := strconv.ParseFloat(strings.TrimSpace(shares[i]), 64)
+		if strings.TrimSpace(shares[i]) == "" {
+			sh, err = 1, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("share for %q is not a number", name)
+		}
+		p, err := strconv.ParseFloat(strings.TrimSpace(pos[i]), 64)
+		if err != nil {
+			p = 1e9 // new rows without a position go last
+		}
+		rows = append(rows, row{sources.Section{ID: id, Name: name, Share: sh}, p, i})
+	}
+	sort.SliceStable(rows, func(a, b int) bool { return rows[a].pos < rows[b].pos })
+	out := make([]sources.Section, len(rows))
+	for i, x := range rows {
+		out[i] = x.s
+		out[i].Position = i
+	}
+	return out, nil
 }
 
 func (s *Server) adminSettingsSave(w http.ResponseWriter, r *http.Request) {
 	st := settings.Settings{
-		Timezone:       strings.TrimSpace(r.FormValue("timezone")),
-		Slots:          strings.ReplaceAll(r.FormValue("slots"), "\r", ""),
-		EditionCap:     formInt(r, "edition_cap"),
-		Layout:         r.FormValue("layout"),
-		RetentionDays:  formInt(r, "retention_days"),
-		FactsDays:      formInt(r, "facts_days"),
-		SessionDays:    formInt(r, "session_days"),
-		LateBuildHours: formInt(r, "late_build_hours"),
-		FillToCap:      r.FormValue("fill_to_cap") == "1",
+		Timezone:        strings.TrimSpace(r.FormValue("timezone")),
+		Slots:           strings.ReplaceAll(r.FormValue("slots"), "\r", ""),
+		EditionCap:      formInt(r, "edition_cap"),
+		Layout:          r.FormValue("layout"),
+		RetentionDays:   formInt(r, "retention_days"),
+		FactsDays:       formInt(r, "facts_days"),
+		SessionDays:     formInt(r, "session_days"),
+		LateBuildHours:  formInt(r, "late_build_hours"),
+		FillToCap:       r.FormValue("fill_to_cap") == "1",
+		BalanceSections: r.FormValue("balance_sections") == "1",
 	}
-	sections := strings.ReplaceAll(r.FormValue("sections"), "\r", "")
-	if err := settings.Save(s.DB, st); err != nil {
-		s.settingsPage(w, r, st, sections, http.StatusUnprocessableEntity, err.Error())
+	secs, err := parseSectionTable(r)
+	if err != nil {
+		cur, _ := sources.ListSections(s.DB)
+		s.settingsPage(w, r, st, cur, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	if err := sources.SaveSections(s.DB, strings.Split(sections, "\n")); err != nil {
-		s.fail(w, r, err)
+	if err := settings.Save(s.DB, st); err != nil {
+		s.settingsPage(w, r, st, secs, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	if err := sources.SaveSectionTable(s.DB, secs); err != nil {
+		s.settingsPage(w, r, st, secs, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	http.Redirect(w, r, "/admin/settings?ok=saved", http.StatusSeeOther)
@@ -299,11 +367,7 @@ func (s *Server) adminImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	secs, _ := sources.ListSections(s.DB)
-	var names []string
-	for _, x := range secs {
-		names = append(names, x.Name)
-	}
-	s.settingsPage(w, r, s.settings(), strings.Join(names, "\n"), http.StatusUnprocessableEntity, "Import failed: "+errMsg)
+	s.settingsPage(w, r, s.settings(), secs, http.StatusUnprocessableEntity, "Import failed: "+errMsg)
 }
 
 // ---------- security ----------

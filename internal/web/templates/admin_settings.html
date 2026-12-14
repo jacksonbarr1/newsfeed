@@ -12,8 +12,29 @@
     <label class="radio"><input type="radio" name="layout" value="sections"{{if eq .S.Layout "sections"}} checked{{end}}> sections (newspaper)</label>
     <label class="radio"><input type="radio" name="layout" value="list"{{if eq .S.Layout "list"}} checked{{end}}> one list in edition order</label>
   </fieldset>
-  <label>sections, in order <textarea name="sections" rows="7">{{.Sections}}</textarea>
-    <span class="dim">one per line; assign sources to sections on each source</span></label>
+  <fieldset><legend>sections</legend>
+    <label class="radio"><input type="checkbox" name="balance_sections" value="1"{{if .S.BalanceSections}} checked{{end}}> balance editions by section share
+      <span class="dim">off: the best items win regardless of section. On: each section gets slots in proportion to its share (see <a href="/docs#balance">docs</a>)</span></label>
+    <table class="grid sections" id="sections" data-cap="{{.S.EditionCap}}">
+      <thead><tr><th class="num">order</th><th>name</th><th class="num">share</th><th class="num">slots</th><th class="num">sources</th></tr></thead>
+      <tbody>
+      {{range $i, $s := .Sections}}<tr>
+        <td class="num"><input type="hidden" name="sec_id" value="{{$s.ID}}"><input class="pos" name="sec_pos" type="number" step="1" value="{{inc $i}}"></td>
+        <td><input class="name" name="sec_name" value="{{$s.Name}}"></td>
+        <td class="num"><input class="share" name="sec_share" type="number" step="0.1" min="0" max="100" value="{{num $s.Share}}"></td>
+        <td class="num target">{{$s.Target}}</td>
+        <td class="num dim">{{$s.Sources}}</td>
+      </tr>{{end}}
+      {{range .Blank}}<tr class="new">
+        <td class="num"><input type="hidden" name="sec_id" value="0"><input class="pos" name="sec_pos" type="number" step="1" value=""></td>
+        <td><input class="name" name="sec_name" value="" placeholder="new section"></td>
+        <td class="num"><input class="share" name="sec_share" type="number" step="0.1" min="0" max="100" value="1"></td>
+        <td class="num target"></td><td></td>
+      </tr>{{end}}
+      </tbody>
+    </table>
+    <p class="dim">“slots” = this section's part of a full edition of {{.S.EditionCap}} when every section has enough items (updates as you type). Share 0 = only leftovers. Renaming keeps a section's sources; clearing a name deletes the section (its sources move to Other). Assign sources to sections on each source.</p>
+  </fieldset>
   <label>keep editions (days) <input name="retention_days" type="number" min="1" max="60" value="{{.S.RetentionDays}}"></label>
   <label>keep stats (days) <input name="facts_days" type="number" min="1" max="3650" value="{{.S.FactsDays}}"></label>
   <label>stay signed in (days) <input name="session_days" type="number" min="1" max="365" value="{{.S.SessionDays}}"></label>
