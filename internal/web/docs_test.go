@@ -63,7 +63,7 @@ func TestDocsPage(t *testing.T) {
 	}
 
 	// The changelog documents the version being built (catches a release without an entry).
-	if !strings.Contains(newsfeed.Changelog, "## 0.6.0") {
-		t.Error("CHANGELOG.md has no 0.6.0 entry")
+	if !strings.Contains(newsfeed.Changelog, "## 0.6.1") {
+		t.Error("CHANGELOG.md has no 0.6.1 entry")
 	}
 }

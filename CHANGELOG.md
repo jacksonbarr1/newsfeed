@@ -2,7 +2,7 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/): before 1.0, a new feature raises the minor number and a fix the patch number. Each version is a git tag and a container image `ghcr.io/jacksonbarr1/newsfeed:<version>`.
 
-## Unreleased
+## 0.6.1 (2026-12-13)
 
 - **Fix:** the note under the sections table showed the saved edition size; it now follows the *items per edition* box as you type, like the slots column.
 
