@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/): before 1.0, a new feature raises the minor number and a fix the patch number. Each version is a git tag and a container image `ghcr.io/jacksonbarr1/newsfeed:<version>`.
 
+## Unreleased
+
+- **Fix:** the note under the sections table showed the saved edition size; it now follows the *items per edition* box as you type, like the slots column.
+
 ## 0.6.0 (2026-12-13)
 
 - **Section budgets.** Each section has a share; with *balance editions by section share* on, editions are split between sections in proportion to their shares. Unused slots flow to the other sections, share 0 means "only leftovers", followed posts stay guaranteed, and fill to cap becomes the last, balanced step. Off by default: editions are built exactly as before until you turn it on. See [section balancing](#balance).

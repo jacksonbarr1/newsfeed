@@ -33,7 +33,7 @@
       </tr>{{end}}
       </tbody>
     </table>
-    <p class="dim">“slots” = this section's part of a full edition of {{.S.EditionCap}} when every section has enough items (updates as you type). Share 0 = only leftovers. Renaming keeps a section's sources; clearing a name deletes the section (its sources move to Other). Assign sources to sections on each source.</p>
+    <p class="dim">“slots” = this section's part of a full edition of <span id="sec-cap">{{.S.EditionCap}}</span> (items per edition above) when every section has enough items (updates as you type). Share 0 = only leftovers. Renaming keeps a section's sources; clearing a name deletes the section (its sources move to Other). Assign sources to sections on each source.</p>
   </fieldset>
   <label>keep editions (days) <input name="retention_days" type="number" min="1" max="60" value="{{.S.RetentionDays}}"></label>
   <label>keep stats (days) <input name="facts_days" type="number" min="1" max="3650" value="{{.S.FactsDays}}"></label>

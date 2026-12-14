@@ -82,6 +82,8 @@
       }
       $$("tbody tr", secTable).forEach((tr) => { $(".target", tr).textContent = ""; });
       rows.forEach((tr, i) => { $(".target", tr).textContent = seats[i]; });
+      const capNote = $("#sec-cap");
+      if (capNote) capNote.textContent = cap;
     };
     secTable.addEventListener("input", preview);
     if (capInput) capInput.addEventListener("input", preview);
